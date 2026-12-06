@@ -15,6 +15,7 @@ in
     ../../modules/core/starship.nix
     ../../modules/core/fonts.nix
     ../../modules/core/hardware.nix
+    ../../modules/core/zram.nix
     ../../modules/core/network.nix
     ../../modules/core/dns.nix
     ../../modules/core/nh.nix
