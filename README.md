@@ -3,272 +3,308 @@
 <p align="center">
   <img src="https://img.shields.io/badge/NixOS-Unstable-5277C3?style=for-the-badge&logo=nixos&logoColor=white" alt="NixOS Unstable" />
   <img src="https://img.shields.io/badge/Home--Manager-enabled-7EBAE4?style=for-the-badge&logo=nixos&logoColor=white" alt="Home Manager" />
-  <img src="https://img.shields.io/badge/Theme-Gruvbox-d79921?style=for-the-badge" alt="Gruvbox theme" />
-  <img src="https://img.shields.io/badge/Theme-Catppuccin-cba6f7?style=for-the-badge" alt="Catppuccin theme" />
+  <img src="https://img.shields.io/badge/Flakes-enabled-7EBAE4?style=for-the-badge&logo=nixos&logoColor=white" alt="Nix Flakes" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-f5a97f?style=for-the-badge&logo=opensourceinitiative&logoColor=white" alt="MIT License" /></a>
 </p>
 
-A modular NixOS configuration built around **Hyprland**, **Home Manager** and **Nix Flakes**.
+A modular, flake-based NixOS configuration with Home Manager. Hyprland is the primary desktop, with additional configurations for i3, GNOME and KDE Plasma.
 
-This repository is a personal fork of [Sly-Harvey/NixOS](https://github.com/Sly-Harvey/NixOS), adapted with additional theming and configuration changes. It is still a work in progress.
+This repository is a personal fork of [Sly-Harvey/NixOS](https://github.com/Sly-Harvey/NixOS). It is actively customised and should be treated as a personal configuration rather than a universal NixOS installer.
 
 ## Screenshots
 
 <p align="center">
-  <img src=".github/assets/preview1.png" alt="Desktop screenshot 1" width="100%" />
+  <img src=".github/assets/preview1.png" alt="Desktop preview" width="100%" />
 </p>
 
 <p align="center">
-  <img src=".github/assets/preview2.png" alt="Desktop screenshot 2" width="100%" />
+  <img src=".github/assets/preview2.png" alt="Desktop preview" width="100%" />
 </p>
 
 <details>
-<summary>More screenshots</summary>
+<summary>More desktop previews</summary>
 
 <p align="center">
-  <img src=".github/assets/preview3.png" alt="Desktop screenshot 3" width="100%" />
+  <img src=".github/assets/preview3.png" alt="Desktop preview" width="100%" />
+  <img src=".github/assets/preview4.png" alt="Desktop preview" width="100%" />
+  <img src=".github/assets/preview5.png" alt="Desktop preview" width="100%" />
 </p>
-
-<p align="center">
-  <img src=".github/assets/preview4.png" alt="Desktop screenshot 4" width="100%" />
-</p>
-
-<p align="center">
-  <img src=".github/assets/preview5.png" alt="Desktop screenshot 5" width="100%" />
-</p>
-
 </details>
 
 ## Features
 
-- Nix Flakes with an unstable Nixpkgs channel
-- Home Manager integration
-- Hyprland desktop configuration
-- Multiple desktop environments and window managers available in modules
-- Waybar and Rofi configuration
-- Gruvbox and Catppuccin theme options
-- Zen Browser configuration
-- NVIDIA, AMD and Intel graphics module options
-- Modular host-specific settings
-- Development shell templates
-- Custom system, launcher, network and desktop helper commands
-- GitHub Actions checks for Nix syntax, shell syntax, flake metadata and host evaluation
+- Nix Flakes with the Nixpkgs unstable channel
+- Home Manager user configuration
+- Hyprland with Lua-based configuration and searchable shortcut help
+- Optional i3, GNOME and KDE Plasma sessions
+- Waybar, Noctalia and Wayle bar choices for Hyprland
+- Gruvbox, Catppuccin, Dracula and Rose Pine theme modules
+- Per-host browser, terminal, editor, file manager and GPU-driver selection
+- NVIDIA, AMDGPU and Intel graphics configurations
+- GRUB for UEFI boot
+- Optional gaming, media, virtualisation and storage modules
+- Development shell templates under `dev-shells/`
+- Interactive installers for an existing NixOS system and the NixOS live ISO
 
-## Repository layout
+## Repository structure
 
 ```text
 .
-├── .github/workflows/  # CI workflows
-├── dev-shells/         # Development shell templates
-├── hosts/              # Host-specific NixOS configurations
-├── modules/            # Reusable NixOS and Home Manager modules
-├── overlays/           # Nixpkgs overlays
-├── pkgs/               # Custom packages
+├── .github/              # CI workflow and screenshots
+├── dev-shells/           # Nix development shell templates
+├── hosts/
+│   ├── Default/          # Default host variables and hardware configuration
+│   └── Singularity/      # Second host configuration
+├── modules/
+│   ├── core/             # Boot, users, networking, services and system settings
+│   ├── desktop/          # Hyprland, i3, GNOME and Plasma
+│   ├── hardware/         # GPU and storage modules
+│   ├── programs/         # Browsers, terminals, editors and applications
+│   ├── scripts/          # System and desktop helper commands
+│   └── themes/           # GTK/Qt theme modules and wallpapers
+├── overlays/             # Nixpkgs overlays
+├── pkgs/                 # Local package definitions
 ├── flake.nix
 ├── flake.lock
 ├── install.sh
 └── live-install.sh
 ```
 
-## Available hosts
+## Host profiles
 
-The flake currently exports these NixOS configurations:
+The active host configuration is selected with `nixos-rebuild --flake .#<HOST>`.
 
-| Host | Description |
+| Setting | `Default` | `Singularity` |
+| --- | --- | --- |
+| Desktop | Hyprland | Hyprland |
+| Theme | Gruvbox | Catppuccin |
+| Bar | Waybar | Noctalia |
+| Browser | LibreWolf | Zen Browser Beta |
+| Terminal | Ghostty | Ghostty |
+| Editor | Nixvim | Nixvim |
+| File manager | Nemo | Nemo |
+| GPU driver | NVIDIA | NVIDIA |
+| Gaming module | Disabled | Enabled |
+
+The host-specific choices live in `hosts/<HOST>/variables.nix`. Machine-specific hardware settings live in `hosts/<HOST>/hardware-configuration.nix`.
+
+### Available selections
+
+| Variable | Supported values |
 | --- | --- |
-| `Default` | General-purpose host configuration |
-| `Singularity` | Alternative host configuration |
+| `desktop` | `hyprland`, `i3`, `gnome`, `plasma6` |
+| `theme` | `gruvbox`, `catppuccin`, `dracula`, `rose-pine` |
+| `bar` (Hyprland) | `waybar`, `noctalia`, `wayle` |
+| `terminal` | `ghostty`, `kitty`, `alacritty`, `wezterm` |
+| `editor` | `nixvim`, `neovim`, `nvchad`, `zed`, `vscode`, `helix`, `doom-emacs` |
+| `browser` | `librewolf`, `zen-beta`, `firefox`, `floorp` |
+| `fileManager` | `nemo`, `thunar`, `superfile`, `yazi`, `lf` |
+| `shell` | `bash`, `zsh` |
+| `videoDriver` | `nvidia`, `amdgpu`, `intel` |
 
-Both tracked host configurations currently target `x86_64-linux`.
+Not every visual detail is theme-aware in every desktop environment. Hyprland is the most actively maintained desktop configuration; review the selected desktop module before switching environments.
 
-## Themes
+## Requirements and hardware notes
 
-Theme selection is configured per host in `hosts/<Host>/variables.nix`:
+- The flake currently defines `x86_64-linux` NixOS hosts.
+- Nix with `nix-command` and `flakes` enabled is required.
+- The boot configuration uses GRUB with EFI support. The tracked configurations expect a UEFI installation.
+- The GPU driver selection must match the hardware. Do not copy a host's `hardware-configuration.nix` to another machine.
+- Review disk, filesystem, encryption, boot and device settings before running either installer.
+- `system.stateVersion` and Home Manager's `home.stateVersion` are release compatibility settings; do not change them just to match the current Nixpkgs channel.
 
-```nix
-theme = "gruvbox"; # gruvbox or catppuccin
-```
+## Installation
 
-Not every desktop component necessarily supports dynamic theme switching yet.
+### From an existing NixOS installation
 
-## Getting started
-
-1. Install NixOS with Flakes enabled.
-2. Clone this repository:
-
-   ```bash
-   git clone https://github.com/nikitasadoviy-wq/NixOS-dotfiles.git
-   cd NixOS-dotfiles
-   ```
-
-3. Review the selected host configuration in `hosts/<Host>/`, especially `variables.nix` and `hardware-configuration.nix`.
-4. Check the flake and evaluate a host before attempting to apply it:
-
-   ```bash
-   nix flake metadata
-   nix eval --show-trace .#nixosConfigurations.Default.config.system.build.toplevel.drvPath
-   ```
-
-Replace `Default` with `Singularity` to evaluate the other host.
-
-> **Important:** This repository is under active development. Do not apply a configuration to a real machine without reviewing its hardware settings, user settings, boot configuration and installation scripts first. The host definitions are examples, not universal hardware configurations.
-
-## Custom commands
-
-The original configuration includes helper commands installed by its script and shell modules.
-
-### System management
-
-| Command | Description |
-| --- | --- |
-| `rebuild` | Updates the current host's username and hardware configuration in the flake, stages the hardware file, then runs `nixos-rebuild switch`. |
-| `list-gens` | Lists available NixOS generations. |
-| `rollback <N>` | Switches to generation `N`; uses `nh` when available and otherwise calls that generation's switch script. |
-| `sysup` | Updates the flake at `~/NixOS` and then runs `rebuild`. This original alias assumes the repository is located at `~/NixOS`. |
-| `update-input` | Runs `nix flake update` for the specified inputs. |
-| `find-store-path <attr>` | Evaluates a Nixpkgs attribute and prints its store path. |
-
-Example:
+Clone the repository and run the installer as your regular user:
 
 ```bash
-list-gens
-rollback 12
-rebuild
-```
-
-### Launcher and desktop helpers
-
-| Command | Description |
-| --- | --- |
-| `launcher drun` | Search and launch applications with Rofi. |
-| `launcher window` | Switch between open windows. |
-| `launcher file` | Browse files with Rofi. |
-| `launcher tmux` | Select a tmux session. |
-| `launcher wallpaper` | Browse and set a wallpaper. |
-| `launcher emoji` | Search for and insert emoji. |
-| `launcher games` | Open the games launcher. |
-| `keybinds-show` | Search and display configured Hyprland keybinds in Rofi. |
-| `network` | Scan for Wi-Fi networks and connect using an interactive terminal selector. |
-| `driverinfo` | Display Vulkan device and driver information. |
-
-### Terminal and file helpers
-
-| Command | Description |
-| --- | --- |
-| `tmux-sessionizer [directory]` | Find a project directory with fzf and open or switch to its tmux session. |
-| `ex <archive>` | Extract supported archive formats. Multiple files can be passed. |
-| `fnew <template> <directory>` | Create a project from one of the repository's dev-shell templates, enter it and allow direnv. |
-| `finit <template>` | Initialize the current directory from a dev-shell template and allow direnv. |
-| `cdown <N>` | Run a terminal countdown. |
-| `tml` | List tmux sessions. |
-| `tma` | Attach to a tmux session. |
-| `tms` | Select a tmux session with fzf and attach to it. |
-
-### Shell aliases
-
-The Bash and Zsh modules also define these convenience aliases:
-
-| Alias | Expands to / Description |
-| --- | --- |
-| `cls` | Clear the terminal. |
-| `l`, `ls`, `ll`, `ld`, `tree` | Different `eza` directory listings. |
-| `nv` / `vc` | Launch Neovim / VS Code with GPU acceleration disabled. |
-| `nf` / `ff` | Launch microfetch / fastfetch. |
-| `cp`, `mv`, `rm` | Interactive, verbose file-operation variants. |
-| `bc` | Start bc in quiet mode with math library. |
-| `mkd` | Create directories, including parent directories. |
-| `tp` / `tpr` | Move files to trash / restore trashed files. |
-| `pokemon` | Display random Pokémon in the terminal. |
-| `dots` | Change to `~/NixOS`. |
-| `games`, `work`, `media`, `projects`, `proj`, `dev` | Jump to the author's configured directories under `/mnt`. |
-
-The aliases and scripts are defined in `modules/core/bash.nix`, `modules/core/zsh.nix` and `modules/scripts/`. Some shortcuts contain paths or assumptions from the original author's setup and may need adjusting on another machine.
-
-## Managing hosts
-
-Run the installer to select or create a host:
-
-```bash
+git clone https://github.com/nikitasadoviy-wq/NixOS-dotfiles.git
+cd NixOS-dotfiles
 ./install.sh
 ```
 
-For manual host creation:
+The installer stages the configuration in `/nixos`, asks you to select a host and GPU driver, sets the host username, offers to edit `variables.nix`, generates the machine's hardware configuration and runs a NixOS rebuild. Read the prompts carefully before accepting changes.
 
-1. Copy `hosts/Default` to a new directory (for example, `hosts/Laptop`).
-2. Edit the new host's `variables.nix` and `host-packages.nix`.
-3. Register it in `flake.nix`:
+### From the NixOS live ISO
 
-   ```nix
-   nixosConfigurations = {
-     Default = mkHost "Default";
-     Laptop = mkHost "Laptop";
-   };
-   ```
-
-4. Track the new host with Git:
-
-   ```bash
-   git add hosts/Laptop
-   ```
-
-5. Evaluate the new host before rebuilding.
-
-## Rebuilding and rollbacks
-
-You can apply configuration changes using the Hyprland shortcut `Super + U`, the `rebuild` helper, `nixos-rebuild` or `nh`.
+Boot the NixOS live ISO, connect to the network, obtain this repository, then run:
 
 ```bash
-sudo nixos-rebuild switch --flake .#<HOST>
-nh os switch --hostname <HOST>
+sudo ./install.sh
 ```
 
-Replace `<HOST>` with the host name, such as `Default`.
+The live installer asks you to choose a host, username, password, GPU driver, partitioning method and filesystem options. It can configure LUKS encryption.
 
-To view generations and roll back:
+> **Data-loss warning:** the live installer formats the EFI and root partitions you select. Manual partitioning can also format a selected home partition. Back up important files and verify every device and partition selection before continuing.
+
+### Before applying a configuration manually
+
+Inspect the target host's variables and hardware file, then evaluate the configuration:
+
+```bash
+nix flake metadata
+nix eval --show-trace .#nixosConfigurations.Default.config.system.build.toplevel.drvPath
+```
+
+To build the system derivation without switching to it:
+
+```bash
+nix build .#nixosConfigurations.Default.config.system.build.toplevel
+```
+
+Replace `Default` with `Singularity` when checking the other host.
+
+## SSH access
+
+The OpenSSH service is configured for public-key authentication only:
+
+- Root login is disabled.
+- Password authentication is disabled.
+- Keyboard-interactive authentication is disabled.
+- A valid SSH public key is required.
+
+Add your own public key to the target user's NixOS configuration. For example, inside the relevant `users.users.<name>` definition:
+
+```nix
+openssh.authorizedKeys.keys = [
+  "ssh-ed25519 AAAA... your-device"
+];
+```
+
+Only add the public key. Never put a private SSH key in this repository. Without an authorised public key, remote SSH login will not be available.
+
+## Hyprland keybindings
+
+The primary modifier is **Super** (the Windows key). The searchable shortcut window opens with `Super + ?`, `Super + /` or `Super + Ctrl + K`. The same helper is available from a terminal as `keybinds-show`.
+
+| Shortcut | Action |
+| --- | --- |
+| `Super + Return`, `Super + T` | Open terminal |
+| `Super + E` | Open selected file manager |
+| `Super + C` | Open selected editor |
+| `Super + F` | Open selected browser |
+| `Super + A` | Application launcher |
+| `Super + Space` | Cycle keyboard layouts: host layout, Ukrainian, Russian |
+| `Super + Alt + K` | Cycle keyboard layouts (alternate shortcut) |
+| `Super + Shift + W` | Wallpaper picker |
+| `Super + Z` | Emoji picker |
+| `Super + Shift + T` | Tmux session picker |
+| `Super + M` | Online music picker |
+| `Super + U` | Rebuild the current NixOS host |
+| `Super + ?`, `Super + /`, `Super + Ctrl + K` | Show keybinding help |
+| `Super + Q` | Close focused window |
+| `Alt + F4` | Force-kill focused window |
+| `Super + W` | Toggle floating mode |
+| `Super + Shift + G` | Toggle window group |
+| `Alt + Return` | Toggle fullscreen |
+| `Super + Alt + L` | Lock screen |
+| `Super + Backspace` | Open session/power menu |
+| `Super + Tab` | Cycle to the next window |
+| `Super + arrows` or `Super + H/J/K/L` | Move focus |
+| `Super + Shift + arrows` or `H/J/K/L` | Resize focused window |
+| `Super + 1`–`0` | Switch to workspaces 1–10 |
+| `Super + Shift + 1`–`0` | Move window to workspaces 1–10 |
+| `Super + Ctrl + 1`–`0` | Move window without switching workspace |
+| `Super + P` | Screenshot selected area |
+| `Super + Ctrl + P` | Screenshot frozen screen |
+| `Super + Print` | Screenshot focused monitor |
+| `Super + Alt + P` | Screenshot all monitors |
+| `Super + Shift + R` | Record selected area |
+| `Super + Ctrl + R` | Record selected monitor |
+| `XF86AudioPlay`, `XF86AudioPause` | Toggle media playback |
+| `XF86AudioNext`, `XF86AudioPrev` | Change media track |
+| `XF86AudioRaiseVolume`, `XF86AudioLowerVolume` | Adjust volume |
+| `XF86MonBrightnessUp`, `XF86MonBrightnessDown` | Adjust brightness |
+
+Some application shortcuts depend on optional packages enabled for the selected host. The full runtime list is the authoritative reference for the active Hyprland session.
+
+## System and desktop commands
+
+| Command | Description |
+| --- | --- |
+| `rebuild` | Regenerate the current host's hardware configuration and run `nixos-rebuild switch` using `/nixos`. |
+| `list-gens` | List installed NixOS generations. |
+| `rollback <N>` | Roll back to generation `N`. |
+| `sysup` | Update flake inputs in `/nixos`, then run `rebuild`. |
+| `update-input <name>` | Update the selected flake input. |
+| `launcher drun` | Search installed applications. |
+| `launcher window` | Switch between open windows. |
+| `launcher file` | Browse files in Rofi. |
+| `launcher wallpaper` | Search and set wallpapers. |
+| `launcher emoji` | Search and insert emoji. |
+| `launcher tmux` | Select a tmux session. |
+| `launcher games` | Open the games launcher. |
+| `keybinds-show` | Open the Hyprland shortcut reference. |
+| `network` | Scan for Wi-Fi networks and connect interactively. |
+| `driverinfo` | Print Vulkan device and driver information. |
+| `tmux-sessionizer [directory]` | Open or switch to a tmux session for a project directory. |
+| `ex <archive> [archive ...]` | Extract supported archive files. |
+| `fnew <template> <directory>` | Create a project from a dev-shell template. |
+| `finit <template>` | Initialise the current directory from a dev-shell template. |
+
+The Bash and Zsh configurations also provide aliases such as `cls`, `l`, `ls`, `ll`, `tree`, `nv`, `vc`, `nf`, `ff`, `tp` and `tpr`. The `dots` alias changes to `/nixos`. A few directory shortcuts target personal paths under `/mnt` and may need editing on another machine.
+
+## Rebuilding and rollback
+
+After reviewing changes, use one of the following:
+
+```bash
+sudo nixos-rebuild switch --flake /nixos#Default
+nh os switch --hostname Default
+```
+
+To list generations and roll back:
 
 ```bash
 list-gens
 rollback <GENERATION>
 ```
 
-## Keybindings
-
-View configured keybindings with `Super + ?` or `Super + Ctrl + K`.
+The Hyprland shortcut `Super + U` opens the configured rebuild helper.
 
 ## Development shells
 
-Pre-configured development shells for many languages are included.
-
-Create a new project from a template:
+Templates are stored in `dev-shells/`. List the available templates with:
 
 ```bash
-nix flake new -t .#<TEMPLATE_NAME> <PROJECT_NAME>
-cd <PROJECT_NAME>
+nix flake show
+```
+
+Create a new project or initialise an existing directory:
+
+```bash
+nix flake new -t .#rust my-project
+cd my-project
 nix develop
 ```
 
-Initialize an existing directory:
-
 ```bash
-nix flake init -t .#<TEMPLATE_NAME>
+nix flake init -t .#rust
 nix develop
 ```
 
-Templates are defined in `dev-shells/`. If you use direnv, run `direnv allow` in the project directory.
+Replace `rust` with any template name shown by `nix flake show`. If the template uses direnv, run `direnv allow` in the project directory.
 
-## Credits and inspiration
+## Continuous integration
 
-| Credit | Reason |
-| --- | --- |
-| [Sly-Harvey](https://github.com/Sly-Harvey/NixOS) | Original NixOS configuration and custom scripts |
-| Hyprland-Dots | Scripts and Waybar templates |
-| HyDE | Additional scripts |
-| Rofi | Launcher styles |
-| dev-templates | Development templates |
-| Vimjoyer | NixOS tutorials |
+GitHub Actions currently checks:
+
+1. Nix syntax for all tracked `.nix` files.
+2. Bash syntax for shell scripts.
+3. Flake metadata and lock-file validity.
+4. Evaluation of the `Default` and `Singularity` NixOS system derivations.
+
+The workflow evaluates configurations but does **not** perform full NixOS builds. Run a local `nix build` before deploying significant changes.
+
+## Credits
+
+- [Sly-Harvey/NixOS](https://github.com/Sly-Harvey/NixOS) — original configuration and scripts.
+- [Hyprland](https://github.com/hyprwm/Hyprland) — Wayland compositor.
+- [Rofi](https://github.com/davatorium/rofi) — application launcher.
+- [NixOS](https://nixos.org/) and [Home Manager](https://github.com/nix-community/home-manager).
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
-
-(C) [Sly-Harvey](https://github.com/Sly-Harvey/NixOS)
+This project is distributed under the MIT License. See [LICENSE](LICENSE) for details.
