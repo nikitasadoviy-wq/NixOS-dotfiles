@@ -6,6 +6,10 @@
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-25.11";
     nix-flatpak.url = "github:gmodena/nix-flatpak?ref=latest";
     hyprland.url = "github:hyprwm/Hyprland";
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -87,6 +91,7 @@
           # inherit system;
           system = "x86_64-linux"; # The tracked host hardware configurations target x86_64.
           modules = [
+            inputs.disko.nixosModules.disko
             ./hosts/${host}/configuration.nix
           ];
           specialArgs = {
