@@ -125,7 +125,7 @@ cd NixOS-dotfiles
 ./install.sh
 ```
 
-The installer stages the configuration in `/nixos`, asks you to select a host and GPU driver, sets the host username, offers to edit `variables.nix`, generates the machine's hardware configuration and runs a NixOS rebuild. Read the prompts carefully before accepting changes.
+The installer stages the configuration in `/nixos`, asks you to select a host and GPU driver, sets the host username, offers to edit `variables.nix`, generates the machine's hardware configuration and runs a NixOS rebuild. After setup, ownership of `/nixos` is returned to the installed user so the flake can be edited and updated without running Git or Nix Flake commands as root. Read the prompts carefully before accepting changes.
 
 ### From the NixOS live ISO
 
