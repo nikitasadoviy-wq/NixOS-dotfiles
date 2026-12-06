@@ -34,7 +34,6 @@ in
     ./programs/terminal/${vars.terminal} # Set terminal defined in variables.nix
     ./programs/editor/${vars.editor} # Set editor defined in variables.nix
     ./programs/file-manager/${vars.fileManager} # Graphical file manager
-    ./programs/file-manager/${vars.terminalFileManager} # Terminal file manager
     ./programs/cli/tmux
     ./programs/cli/direnv
     ./programs/cli/lazygit
