@@ -16,7 +16,7 @@
   terminal = "ghostty"; # ghostty, kitty, alacritty, wezterm
   editor = "nixvim"; # nixvim, zed, vscode, helix, doom-emacs, nvchad, neovim
   browser = "librewolf"; # librewolf, zen-beta, firefox, floorp
-  fileManager = "thunar"; # yazi, lf, thunar
+  fileManager = "nemo"; # nemo, thunar, yazi, lf
   shell = "zsh"; # bash, zsh
   games = false; # Enable/Disable gaming module
 
