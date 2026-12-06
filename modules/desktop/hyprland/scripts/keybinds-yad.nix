@@ -54,7 +54,7 @@ pkgs.writeShellScriptBin "keybinds-show" ''
     "SUPER + V" "Open clipboard manager" "clipmanager" \
     "SUPER + CTRL + C" "Pick a screen colour" "hyprpicker --autocopy --format=hex" \
     "SUPER + SHIFT + A" "Open audio controls" "Noctalia audio panel / pavucontrol" \
-    "SUPER + SHIFT + M" "Open media controls" "Noctalia media panel" \
+    "SUPER + SHIFT + M" "Open media controls" "Noctalia panel / online music fallback" \
     "SUPER + SHIFT + N" "Toggle notifications" "SwayNC / Noctalia notifications" \
     "SUPER + SHIFT + Q" "Toggle notifications" "SwayNC / Noctalia notifications" \
     "SUPER + P" "Screenshot selected area" "screenshot s" \
