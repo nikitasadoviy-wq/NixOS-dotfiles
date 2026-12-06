@@ -105,10 +105,10 @@
             list-gens = "nixos-rebuild list-generations";
             find-store-path = ''function { nix-shell -p $1 --command "nix eval -f \"<nixpkgs>\" --raw $1" }'';
             update-input = "nix flake update $@";
-            sysup = "nix flake update --flake ~/NixOS && rebuild";
+            sysup = "nix flake update --flake /nixos && rebuild";
 
             # Directory Shortcuts.
-            dots = "cd ~/NixOS/";
+            dots = "cd /nixos";
             games = "cd /mnt/games/";
             work = "cd /mnt/work/";
             media = "cd /mnt/work/media/";
