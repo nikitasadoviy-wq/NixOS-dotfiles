@@ -273,6 +273,11 @@ sudo nixos-rebuild boot --flake "/nixos#$selected_host"
 
 if [ $? -eq 0 ]; then
   echo
+  info "Set a local password for $currentUser"
+  if ! passwd "$currentUser"; then
+    warn "Could not set the password. Run 'passwd' before rebooting."
+  fi
+  echo
   success
 # else
 #   echo
