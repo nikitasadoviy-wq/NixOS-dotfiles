@@ -973,6 +973,13 @@ chown -R "$uid:$gid" "/mnt/home/$username" || {
   warn "Failed to set ownership of user directories."
 }
 
+# The installed user should be able to maintain the flake after reboot.
+chown -R "$uid:$gid" /mnt/nixos || {
+  warn "Failed to set ownership of the NixOS configuration."
+}
+find /mnt/nixos -type d -exec chmod 0755 {} +
+find /mnt/nixos -type f -exec chmod u+rw,go+r {} +
+
 # All done!
 info "Installation complete!"
 info "Please reboot your system for the changes to take effect."
