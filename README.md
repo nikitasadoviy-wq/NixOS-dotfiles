@@ -1,5 +1,13 @@
 # NixOS Dotfiles
 
+<p align="center">
+  <img src="https://img.shields.io/badge/NixOS-Unstable-5277C3?style=for-the-badge&logo=nixos&logoColor=white" alt="NixOS Unstable" />
+  <img src="https://img.shields.io/badge/Home--Manager-enabled-7EBAE4?style=for-the-badge&logo=nixos&logoColor=white" alt="Home Manager" />
+  <img src="https://img.shields.io/badge/Theme-Gruvbox-d79921?style=for-the-badge" alt="Gruvbox theme" />
+  <img src="https://img.shields.io/badge/Theme-Catppuccin-cba6f7?style=for-the-badge" alt="Catppuccin theme" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-f5a97f?style=for-the-badge&logo=opensourceinitiative&logoColor=white" alt="MIT License" /></a>
+</p>
+
 A modular NixOS configuration built around **Hyprland**, **Home Manager** and **Nix Flakes**.
 
 This repository is a personal fork of [Sly-Harvey/NixOS](https://github.com/Sly-Harvey/NixOS), adapted with additional theming and configuration changes. It is still a work in progress.
