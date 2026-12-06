@@ -958,6 +958,18 @@ printf '%s:%s\n' "$username" "$password" | nixos-enter --root /mnt -c "chpasswd"
 info "Creating user directories..."
 mkdir -p "/mnt/home/$username"/{Downloads,Documents,Pictures,Videos,.local/bin}
 
+# Copy the complete game wallpaper folder tree, preserving game and resolution subfolders.
+wallpaper_source="$SCRIPT_DIR/modules/themes/wallpapers/games"
+wallpaper_destination="/mnt/home/$username/Pictures/Wallpapers/Games"
+if [ -d "$wallpaper_source" ]; then
+  mkdir -p "$wallpaper_destination"
+  cp -a "$wallpaper_source/." "$wallpaper_destination/" || {
+    warn "Failed to copy the game wallpaper collection."
+  }
+else
+  warn "Game wallpaper collection not found; skipping wallpaper copy."
+fi
+
 # Set proper ownership of user directories
 uid=$(awk -F: -v user="$username" '$1 == user {print $3}' /mnt/etc/passwd)
 gid=$(awk -F: -v user="$username" '$1 == user {print $4}' /mnt/etc/passwd)
