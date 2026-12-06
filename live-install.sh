@@ -6,6 +6,10 @@
 
 set -e
 
+# Always resolve paths relative to this script, not the caller's working directory.
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+cd "$SCRIPT_DIR"
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -920,18 +924,29 @@ echo "Hardware configuration generated."
 
 git add * 2>/dev/null || true
 
-# Copy flake to /etc/nixos
-mkdir -p /mnt/etc/nixos
-cp -r ./ /mnt/etc/nixos || {
-  error "Failed to copy configuration to /mnt/etc/nixos."
+# Install the complete rice in a protected, persistent root-level directory.
+info "Copying NixOS configuration to /nixos..."
+mkdir -p /mnt/nixos
+cp -a "$SCRIPT_DIR/." /mnt/nixos/ || {
+  error "Failed to copy configuration to /mnt/nixos."
   exit 1
 }
+chown -R root:root /mnt/nixos
+find /mnt/nixos -type d -exec chmod 0755 {} +
+find /mnt/nixos -type f -exec chmod go-w {} +
+
+# Keep /etc/nixos compatible with standard NixOS tooling.
+mkdir -p /mnt/etc
+if [ -e /mnt/etc/nixos ] || [ -L /mnt/etc/nixos ]; then
+  mv /mnt/etc/nixos /mnt/etc/nixos.pre-flake
+fi
+ln -s /nixos /mnt/etc/nixos
 
 clear
 
-# Run nixos-install
+# Run nixos-install from the persistent configuration directory.
 info "Installing system..."
-nixos-install --flake "/mnt/etc/nixos#$selected_host" --no-root-passwd || exit 1
+nixos-install --flake "/mnt/nixos#$selected_host" --no-root-passwd || exit 1
 
 # Set the user password
 echo -e "\n${BLUE}Setting password for $username...${NC}"
@@ -942,13 +957,6 @@ nixos-enter --root /mnt -c "echo '$password' | passwd --stdin $username" || {
 # Create user directories
 info "Creating user directories..."
 mkdir -p "/mnt/home/$username"/{Downloads,Documents,Pictures,Videos,.local/bin}
-
-# Copy flake to ~/NixOS
-info "Copying flake to /home/$username/NixOS..."
-mkdir -p "/mnt/home/$username/NixOS"
-cp -r ./ "/mnt/home/$username/NixOS/" || {
-  warn "Failed to copy configuration to user's home directory."
-}
 
 # Set proper ownership of user directories
 uid=$(awk -F: -v user="$username" '$1 == user {print $3}' /mnt/etc/passwd)
