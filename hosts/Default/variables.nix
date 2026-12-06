@@ -1,5 +1,5 @@
 {
-  username = "railgun"; # auto-set with install.sh, live-install.sh, and rebuild scripts.
+  username = "nikituch";
 
   # Desktop Environment
   desktop = "hyprland"; # hyprland, i3, gnome, plasma6
