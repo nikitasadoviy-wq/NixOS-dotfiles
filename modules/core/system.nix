@@ -33,7 +33,7 @@ in
     xkb = {
       layout = "${kbdLayout}";
       variant = "${kbdVariant}";
-      options = "caps:swapescape";
+      options = lib.optionalString capslockAsESC "caps:swapescape";
     };
   };
   nix = {
@@ -112,15 +112,4 @@ in
     };
   };
   system.stateVersion = "26.05"; # Do not change!
-}
-// lib.optionalAttrs capslockAsESC {
-  services.udev.extraHwdb = ''
-    evdev:atkbd:*
-      KEYBOARD_KEY_3a=esc
-      KEYBOARD_KEY_01=capslock
-
-    evdev:input:b*v*p*e*:
-      KEYBOARD_KEY_3a=esc
-      KEYBOARD_KEY_01=capslock
-  '';
 }
