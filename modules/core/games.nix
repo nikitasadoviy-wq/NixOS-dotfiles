@@ -19,8 +19,7 @@
     lutris
     heroic
     stable.bottles
-    # ryujinx
-    # prismlauncher
+    ryubing
 
     steam-run
     wineWow64Packages.staging
