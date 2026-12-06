@@ -2,7 +2,17 @@
 pkgs.writeShellScriptBin "keyboardswitch" ''
   hyprctl switchxkblayout all next
 
-  layMain=$(/bin/hyprctl -j devices | ${pkgs.jq}/bin/jq '.keyboards' | ${pkgs.jq}/bin/jq '.[] | select (.main == true)' | ${pkgs.gawk}/bin/awk -F '"' '{if ($2=="active_keymap") print $4}')
+  active_layout="$(
+    hyprctl -j devices |
+      ${pkgs.jq}/bin/jq -r '.keyboards[]? | select(.main == true) | .active_keymap'
+  )"
 
-  ${pkgs.libnotify}/bin/notify-send -a "System" -r 91190 -t 800 -i "$HOME/.config/hypr/icons/keyboard.svg" "''${layMain}"
+  if [ -n "$active_layout" ]; then
+    ${pkgs.libnotify}/bin/notify-send \
+      -a "System" \
+      -r 91190 \
+      -t 1000 \
+      -i "$HOME/.config/hypr/icons/keyboard.svg" \
+      "Keyboard layout" "$active_layout"
+  fi
 ''
