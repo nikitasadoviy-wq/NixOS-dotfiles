@@ -68,6 +68,19 @@ error() {
 
 currentUser=$(logname)
 
+# Install the game wallpaper collection into the user's Pictures directory.
+user_home=$(getent passwd "$currentUser" | cut -d: -f6)
+wallpaper_source="/nixos/modules/themes/wallpapers/games"
+if [[ -n "$user_home" && -d "$wallpaper_source" ]]; then
+  wallpaper_destination="$user_home/Pictures/Wallpapers/Games"
+  install -d -o "$currentUser" -g "$(id -gn "$currentUser")" "$wallpaper_destination"
+  cp -a "$wallpaper_source/." "$wallpaper_destination/"
+  chown -R "$currentUser:$(id -gn "$currentUser")" "$user_home/Pictures/Wallpapers"
+  info "Game wallpapers copied to $wallpaper_destination"
+else
+  warn "Could not locate the user's home directory or the game wallpaper collection; skipping wallpaper copy."
+fi
+
 choose_drivers() {
   local host="$1"
 
