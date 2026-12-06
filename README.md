@@ -185,7 +185,7 @@ The primary modifier is **Super** (the Windows key). The searchable shortcut win
 | `Super + E` | Open selected file manager |
 | `Super + C` | Open selected editor |
 | `Super + F` | Open selected browser |
-| `Super + A` | Application launcher |
+| `Super + D` | Rofi application launcher |
 | `Super + Space` | Cycle keyboard layouts: host layout, Ukrainian, Russian |
 | `Super + Alt + K` | Cycle keyboard layouts (alternate shortcut) |
 | `Super + Shift + W` | Wallpaper picker |
