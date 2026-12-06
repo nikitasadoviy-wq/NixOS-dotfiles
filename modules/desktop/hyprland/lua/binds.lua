@@ -75,7 +75,7 @@ hl.bind("CONTROL + ALT + M", hl.dsp.exec_cmd(term .. ' -e "microfetch"')) -- Sys
 hl.bind(mainMod .. " + CTRL + C", hl.dsp.exec_cmd("hyprpicker --autocopy --format=hex")) -- Colour Picker
 
 -- Window manager
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd(launcher .. " drun")) -- launch desktop applications
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(launcher .. " drun")) -- launch desktop applications
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(keyboardswitch)) -- cycle keyboard layouts
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(launcher .. " wallpaper")) -- launch wallpaper switcher
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd(launcher .. " emoji")) -- launch emoji picker
