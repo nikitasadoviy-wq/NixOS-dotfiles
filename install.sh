@@ -276,7 +276,7 @@ done
 info "Using host: $selected_host"
 
 # Select GPU Drivers
-choose_drivers $selected_host
+choose_drivers "$selected_host" || exit 1
 
 # Replace username variable in variables.nix with $USER
 sed -i -e "s/username = .*;/username = \"$currentUser\";/" "./hosts/$selected_host/variables.nix"
