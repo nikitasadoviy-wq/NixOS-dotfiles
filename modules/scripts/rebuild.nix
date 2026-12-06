@@ -10,12 +10,9 @@ pkgs.writeShellScriptBin "rebuild" ''
     exit 1
   fi
 
-  if [ -f "$HOME/NixOS/flake.nix" ]; then
-    flake=$HOME/NixOS
-  elif [ -f "/etc/nixos/flake.nix" ]; then
-    flake=/etc/nixos
-  else
-    echo "Error: flake not found. ensure flake.nix exists in either $HOME/NixOS or /etc/nixos"
+  flake="/nixos"
+  if [ ! -f "$flake/flake.nix" ]; then
+    echo "Error: /nixos/flake.nix not found. The NixOS-dotfiles repository must be installed at /nixos."
     exit 1
   fi
   echo -e "''${GREEN}Flake: $flake''${NC}"
@@ -28,7 +25,7 @@ pkgs.writeShellScriptBin "rebuild" ''
   if [ -f "/etc/nixos/hardware-configuration.nix" ]; then
     cat "/etc/nixos/hardware-configuration.nix" | sudo tee "$flake/hosts/${host}/hardware-configuration.nix" >/dev/null
   else
-    sudo nixos-generate-config --show-hardware-config >"$flake/hosts/${host}/hardware-configuration.nix"
+    sudo nixos-generate-config --show-hardware-config | sudo tee "$flake/hosts/${host}/hardware-configuration.nix" >/dev/null
   fi
 
   sudo git -C "$flake" add hosts/${host}/hardware-configuration.nix
