@@ -22,7 +22,7 @@
 
   # Hardware
   hostname = "Singularity";
-  videoDriver = "nvidia"; # nvidia, amdgpu, intel
+  videoDriver = "nvidia"; # nvidia, amdgpu, intel, nvk
   bluetoothSupport = false; # Whether your motherboard supports bluetooth
   batterySupport = false; # Whether device has a battery (laptop)
 
