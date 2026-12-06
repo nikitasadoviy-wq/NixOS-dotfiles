@@ -31,8 +31,8 @@
   timezone = "Europe/Prague";
   locale = "en_US.UTF-8";
   clock24h = true;
-  kbdLayout = "gb";
-  kbdVariant = "extd";
-  consoleKeymap = "uk";
+  kbdLayout = "us";
+  kbdVariant = "";
+  consoleKeymap = "us";
   capslockAsESC = false;
 }
