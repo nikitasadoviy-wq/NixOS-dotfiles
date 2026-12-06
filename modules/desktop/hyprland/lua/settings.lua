@@ -23,20 +23,21 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd(wallpaper)
 	hl.exec_cmd(bar)
 	hl.exec_cmd("hypridle")
-	hl.exec_cmd("swaync")
+	if bar == "waybar" then
+		hl.exec_cmd("swaync")
+	end
 	hl.exec_cmd("nm-applet --indicator")
 	hl.exec_cmd("wl-paste --type text --watch cliphist store") -- clipboard store text data
 	hl.exec_cmd("wl-paste --type image --watch cliphist store") -- clipboard store image data
-	hl.exec_cmd("rm '$XDG_CACHE_HOME/cliphist/db'")
+	hl.exec_cmd('rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/cliphist/db"')
 	hl.exec_cmd(batterynotify)
-	hl.exec_cmd("polkit-agent-helper-1")
 end)
 
 hl.config({
 	input = (function()
 		local t = {
-			kb_layout = kbdLayout .. ",ru",
-			kb_variant = kbdVariant .. ",",
+			kb_layout = kbdLayout .. ",ua,ru",
+			kb_variant = kbdVariant .. ",,",
 			repeat_delay = 275,
 			repeat_rate = 35,
 			numlock_by_default = true,
@@ -125,7 +126,7 @@ hl.config({
 	misc = {
 		disable_hyprland_logo = true,
 		mouse_move_focuses_monitor = true,
-		swallow_regex = "^(Alacritty|kitty)$",
+		swallow_regex = "^(Alacritty|kitty|Ghostty|com.mitchellh.ghostty|org.wezfurlong.wezterm)$",
 		enable_swallow = true,
 		vrr = 2, -- enable variable refresh rate (0=off, 1=on, 2=fullscreen only, 3 = fullscreen games/media)
 	},
