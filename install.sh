@@ -283,3 +283,11 @@ if [ $? -eq 0 ]; then
 #   echo
 #   failed
 fi
+
+# Let the installed user maintain the flake after the initial privileged setup.
+if [ -n "$currentUser" ] && id "$currentUser" >/dev/null 2>&1; then
+  user_group=$(id -gn "$currentUser")
+  chown -R "$currentUser:$user_group" /nixos
+  find /nixos -type d -exec chmod 0755 {} +
+  find /nixos -type f -exec chmod u+rw,go+r {} +
+fi
