@@ -1,16 +1,34 @@
 #!/usr/bin/env bash
 
-# If in the live environment then start the live-install.sh script
+# Resolve the repository location before changing directories.
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+
+# If in the live environment, start the live installer from this repository.
 if [ -d "/iso" ] || [ "$(findmnt -o FSTYPE -n /)" = "tmpfs" ]; then
-  sudo ./live-install.sh
+  sudo bash "$SCRIPT_DIR/live-install.sh"
   exit 0
 fi
 
-# Check if running as root. If root, script will exit.
-if [[ $EUID -eq 0 ]]; then
-  echo "This script should not be executed as root! Exiting..."
+# The normal installer stages the repository in a root-owned, persistent location.
+if [[ $EUID -eq 0 && "${NIXOS_DOTFILES_ROOT:-0}" != "1" ]]; then
+  echo "Run this script as a regular user, without sudo. Exiting..."
   exit 1
 fi
+
+# Stage the complete repository in /nixos and continue from that stable path.
+if [[ "$SCRIPT_DIR" != "/nixos" ]]; then
+  sudo install -d -o root -g root -m 0755 /nixos
+  sudo cp -a "$SCRIPT_DIR/." /nixos/
+  sudo chown -R root:root /nixos
+  sudo find /nixos -type d -exec chmod 0755 {} +
+  sudo find /nixos -type f -exec chmod go-w {} +
+fi
+
+if [[ $EUID -ne 0 ]]; then
+  exec sudo env NIXOS_DOTFILES_ROOT=1 bash /nixos/install.sh
+fi
+
+cd /nixos
 
 # Check if using NixOS. If not using NixOS, script will exit.
 if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
@@ -251,7 +269,7 @@ sudo git -C . add "flake.nix" 2>/dev/null || true
 
 # Build the new configuration
 info "Building NixOS configuration for host: $selected_host"
-sudo nixos-rebuild boot --flake ".#$selected_host"
+sudo nixos-rebuild boot --flake "/nixos#$selected_host"
 
 if [ $? -eq 0 ]; then
   echo
