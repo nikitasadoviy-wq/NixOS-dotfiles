@@ -8,6 +8,7 @@
 let
   inherit (import ../../../hosts/${host}/variables.nix)
     browser
+    fileManager
     terminal
     editor
     games
@@ -15,7 +16,6 @@ let
     ;
 in
 {
-  programs.thunar.enable = lib.mkForce false;
   services = {
     # xserver.enable = lib.mkForce true;
     tlp.enable = lib.mkForce false; # plasma has builtin power management
@@ -120,7 +120,7 @@ in
               # 2: Apps (Task Manager)
               {
                 iconTasks.launchers =
-                  lib.optional (browser == "zen") "applications:zen-beta.desktop"
+                  lib.optional (browser == "zen-beta") "applications:zen-beta.desktop"
                   ++ [
                     "applications:${terminal}.desktop"
                     "applications:obsidian.desktop"
@@ -130,7 +130,7 @@ in
                   ) "applications:nvim.desktop"
                   ++ lib.optional (games == true) "applications:net.lutris.Lutris.desktop"
                   ++ [
-                    "applications:org.kde.dolphin.desktop"
+                    "applications:${fileManager}.desktop"
                   ];
               }
               # 3: Spacer
