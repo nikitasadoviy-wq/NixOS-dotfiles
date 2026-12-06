@@ -127,31 +127,49 @@ add_host_to_flake() {
 # Select GPU Drivers
 choose_drivers() {
   local host="$1"
+  local driver_file driver_name driver_choice selected_driver
+  local -a available_drivers=()
 
-  info "Choose GPU Drivers:"
-  echo "1) nvidia"
-  echo "2) amdgpu"
-  echo "3) intel"
-  while true; do
-    read -p "Enter choice (1, 2 or 3): " driver_choice
-    case $driver_choice in
-    1)
-      sed -i -e "s/videoDriver = .*;/videoDriver = \"nvidia\";/" "./hosts/$host/variables.nix"
-      break
-      ;;
-    2)
-      sed -i -e "s/videoDriver = .*;/videoDriver = \"amdgpu\";/" "./hosts/$host/variables.nix"
-      break
-      ;;
-    3)
-      sed -i -e "s/videoDriver = .*;/videoDriver = \"intel\";/" "./hosts/$host/variables.nix"
-      break
-      ;;
-    *) error "Invalid choice. Enter 1, 2, or 3." ;;
-    esac
+  # Discover drivers from the module/profile directory structure.
+  for driver_file in ./modules/hardware/video/*.nix; do
+    [ -f "$driver_file" ] || continue
+    driver_name="$(basename "$driver_file" .nix)"
+    if [ -f "./modules/hardware/video/profiles/$driver_name/variables.nix" ]; then
+      available_drivers+=("$driver_name")
+    fi
   done
-}
 
+  if [ "${#available_drivers[@]}" -eq 0 ]; then
+    error "No complete GPU driver profiles found."
+    return 1
+  fi
+
+  info "Choose a GPU driver profile:"
+  for i in "${!available_drivers[@]}"; do
+    printf '  %d) %s\n' "$((i + 1))" "${available_drivers[$i]}"
+  done
+  echo "Each driver uses its settings from modules/hardware/video/profiles/<driver>/variables.nix."
+
+  while true; do
+    read -r -p "Enter choice (1-${#available_drivers[@]}): " driver_choice
+    if [[ "$driver_choice" =~ ^[0-9]+$ ]] &&
+      [ "$driver_choice" -ge 1 ] &&
+      [ "$driver_choice" -le "${#available_drivers[@]}" ]; then
+      selected_driver="${available_drivers[$((driver_choice - 1))]}"
+      break
+    fi
+    error "Invalid choice. Select a number from 1 to ${#available_drivers[@]}."
+  done
+
+  if ! grep -qE '^[[:space:]]*videoDriver[[:space:]]*=' "./hosts/$host/variables.nix"; then
+    error "videoDriver is missing from ./hosts/$host/variables.nix."
+    return 1
+  fi
+
+  sed -i -E "s|^[[:space:]]*videoDriver[[:space:]]*=.*;|  videoDriver = \"$selected_driver\"; # nvidia, amdgpu, intel, nvk|" "./hosts/$host/variables.nix"
+  info "Selected GPU profile: $selected_driver"
+  info "Driver settings: modules/hardware/video/profiles/$selected_driver/variables.nix"
+}
 # Find available text editors
 check_editors() {
   local editors=("vim" "nano" "vi")
