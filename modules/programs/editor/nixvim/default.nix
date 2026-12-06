@@ -28,7 +28,7 @@ in
             "Development"
             "TextEditor"
           ];
-          terminal = false; # Important: set to false since we're calling kitty directly
+          terminal = false; # The selected terminal emulator is launched explicitly
         };
       };
     })
