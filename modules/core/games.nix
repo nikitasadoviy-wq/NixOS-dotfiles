@@ -1,6 +1,7 @@
 {
   pkgs,
   lib,
+  inputs,
   ...
 }:
 {
@@ -57,6 +58,17 @@
   };
   home-manager.sharedModules = [
     (_: {
+      imports = [ inputs.xmcl.homeModules.xmcl ];
+
+      programs.xmcl = {
+        enable = true;
+        jres = with pkgs; [
+          jre8
+          temurin-jre-bin-17
+          temurin-jre-bin-21
+        ];
+      };
+
       programs.mangohud = {
         enable = true;
         enableSessionWide = true;
