@@ -1,6 +1,8 @@
 { host, ... }:
 let
-  theme = (import ../../../../hosts/${host}/variables.nix).theme;
+  vars = import ../../../../hosts/${host}/variables.nix;
+  theme = vars.theme;
+  terminal = vars.terminal;
 in
 {
   home-manager.sharedModules = [
@@ -12,6 +14,17 @@ in
           theme = if theme == "gruvbox" then "gruvbox" else "catppuccin-mocha";
           nerdfont = true;
         };
+      };
+
+      xdg.desktopEntries.superfile = {
+        name = "Superfile";
+        genericName = "Terminal File Manager";
+        exec = "${terminal} --class \"fileManager\" -e superfile";
+        terminal = false;
+        categories = [
+          "System"
+          "FileTools"
+        ];
       };
     })
   ];
