@@ -22,8 +22,7 @@
 
   # Hardware
   hostname = "Singularity";
-  videoDriver = "nvidia"; # nvidia, amdgpu, intel
-  nvidiaChannel = "legacy_580"; # stable, latest, beta, legacy_xxx
+  videoDriver = "vm"; # vm, nvidia, amdgpu, intel
   bluetoothSupport = false; # Whether your motherboard supports bluetooth
   batterySupport = false; # Whether device has a battery (laptop)
 
