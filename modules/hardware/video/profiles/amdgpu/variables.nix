@@ -1,0 +1,4 @@
+{
+  enableOpenCL = true;
+  installAmdSmi = true;
+}

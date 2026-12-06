@@ -6,7 +6,7 @@
   ...
 }:
 let
-  inherit (import ../../../hosts/${host}/variables.nix) nvidiaChannel;
+  driverVars = import ./profiles/nvidia/variables.nix;
 in
 {
   environment.sessionVariables = lib.optionalAttrs config.programs.hyprland.enable {
@@ -38,7 +38,7 @@ in
 
       modesetting.enable = true; # Modesetting is required.
 
-      package = config.boot.kernelPackages.nvidiaPackages.${nvidiaChannel};
+      package = config.boot.kernelPackages.nvidiaPackages.${driverVars.channel};
     };
     graphics = {
       enable = true;

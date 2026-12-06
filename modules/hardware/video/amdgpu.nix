@@ -1,12 +1,15 @@
 { pkgs, ... }:
+let
+  driverVars = import ./profiles/amdgpu/variables.nix;
+in
 
 {
   services.xserver = {
     # enable = true;  # Already enabled in display manager
     videoDrivers = [ "amdgpu" ];
   };
-  environment.systemPackages = with pkgs; [ rocmPackages.amdsmi ];
+  environment.systemPackages = pkgs.lib.optionals driverVars.installAmdSmi [ pkgs.rocmPackages.amdsmi ];
   hardware.amdgpu = {
-    opencl.enable = true;
+    opencl.enable = driverVars.enableOpenCL;
   };
 }

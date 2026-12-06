@@ -1,11 +1,14 @@
 { pkgs, lib, config, ... }:
+let
+  driverVars = import ./profiles/intel/variables.nix;
+in
 {
   nixpkgs.config.packageOverrides = pkgs: {
     intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
   };
 
   environment.sessionVariables = lib.optionalAttrs config.programs.hyprland.enable {
-    LIBVA_DRIVER_NAME = "iHD";
+    LIBVA_DRIVER_NAME = driverVars.vaapiDriver;
   };
 
   boot.kernelParams = [
