@@ -1,18 +1,5 @@
 /**
- *
- * Author : Aditya Shakya (adi1090x)
- * Github : @adi1090x
- * 
- * Colors
- *
- * Available Colors Schemes
- *
- * adapta    catppuccin    everforest    navy       paper
- * arc       cyberpunk     gruvbox       nord       solarized
- * black     dracula       lovelace      onedark    yousai
- *
- **/
+ * Rofi launcher color scheme selected by the host theme.
+ */
 
-/* Import color-scheme from `colors` directory */
-
-@import "~/.config/rofi/colors/catppuccin.rasi"
+@import "~/.config/rofi/theme/current.rasi"
