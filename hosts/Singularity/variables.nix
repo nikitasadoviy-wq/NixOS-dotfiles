@@ -5,7 +5,7 @@
   desktop = "hyprland"; # hyprland, i3, gnome, plasma6
 
   # Theme & Appearance
-  theme = "catppuccin"; # gruvbox, catppuccin
+  theme = "catppuccin"; # gruvbox, catppuccin, dracula, rose-pine
   bar = "noctalia"; # waybar, noctalia, wayle
   waybarTheme = "minimal"; # stylish, minimal
   sddmTheme = "jake_the_dog"; # astronaut, black_hole, purple_leaves, jake_the_dog, hyprland_kath
@@ -16,8 +16,7 @@
   terminal = "ghostty"; # ghostty, kitty, alacritty, wezterm
   editor = "nixvim"; # nixvim, zed, vscode, helix, doom-emacs, nvchad, neovim
   browser = "zen-beta"; # librewolf, zen-beta, firefox, floorp
-  fileManager = "nemo"; # Graphical: nemo, thunar
-  terminalFileManager = "superfile"; # Terminal: superfile, yazi, lf
+  fileManager = "superfile"; # superfile, nemo, thunar, yazi, lf
   shell = "zsh"; # bash, zsh
   games = true; # Enable/Disable gaming module
 
