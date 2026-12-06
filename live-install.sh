@@ -324,7 +324,7 @@ while true; do
 done
 
 # GPU Drivers selection
-choose_drivers $selected_host
+choose_drivers "$selected_host" || exit 1
 
 # Update username in variables.nix
 sed -i -e "s/username = .*;/username = \"$username\";/" "./hosts/$selected_host/variables.nix"
