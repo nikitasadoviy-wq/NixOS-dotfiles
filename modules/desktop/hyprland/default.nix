@@ -8,11 +8,11 @@
 }:
 let
   inherit (lib) optional;
-  inherit (import ../../../hosts/${host}/variables.nix) bar;
+  inherit (import ../../../hosts/${host}/variables.nix) bar theme;
 in
 {
   imports = [
-    ../../themes/catppuccin # Catppuccin GTK and QT themes
+    ../../themes/${theme} # GTK and Qt theme selected in hosts/<host>/variables.nix
     ./variables.nix
     ./programs/${bar}
     ./programs/wlogout
