@@ -35,7 +35,7 @@ let
   gamemode = pkgs.callPackage ./scripts/gamemode.nix { };
   keyboardswitch = pkgs.callPackage ./scripts/keyboardswitch.nix { };
   keybinds-yad = pkgs.callPackage ./scripts/keybinds-yad.nix { inherit terminal browser editor fileManager; };
-  # keybinds-rofi = pkgs.callPackage ./scripts/keybinds-yad.nix { };
+  # keybinds-rofi = pkgs.callPackage ./scripts/keybinds-rofi.nix { };
   # mediactrl = pkgs.callPackage ./scripts/mediactrl.nix { };
   launcher = pkgs.callPackage ../../scripts/launcher.nix { inherit lib pkgs terminal; };
   rofimusic = pkgs.callPackage ./scripts/rofimusic.nix { };
