@@ -1,8 +1,11 @@
 # This module uses nouveau with NVK which is the nvidia open-source user-space driver and is not recommended to use as of 30/05/24 since it's unstable
 { pkgs, lib, ... }:
 let
+  driverVars = import ./profiles/nvk/variables.nix;
+in
+let
   env = {
-    NVK_I_WANT_A_BROKEN_VULKAN_DRIVER = "1"; # Adds support for older gpus
+    NVK_I_WANT_A_BROKEN_VULKAN_DRIVER = if driverVars.allowBrokenVulkan then "1" else "0"; # Adds support for older gpus
     MESA_LOADER_DRIVER_OVERRIDE = "zink";
     GALLIUM_DRIVER = "zink";
 
