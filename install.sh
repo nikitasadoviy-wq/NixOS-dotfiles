@@ -15,6 +15,13 @@ if [[ $EUID -eq 0 && "${NIXOS_DOTFILES_ROOT:-0}" != "1" ]]; then
   exit 1
 fi
 
+# Check if using NixOS. If not using NixOS, script will exit.
+if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
+  echo "This installation script only works on NixOS! Download an iso at https://nixos.org/download/"
+  echo "You can either use this script in the live environment or booted into a system."
+  exit 1
+fi
+
 # Stage the complete repository in /nixos and continue from that stable path.
 if [[ "$SCRIPT_DIR" != "/nixos" ]]; then
   sudo install -d -o root -g root -m 0755 /nixos
@@ -29,13 +36,6 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 cd /nixos
-
-# Check if using NixOS. If not using NixOS, script will exit.
-if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
-  echo "This installation script only works on NixOS! Download an iso at https://nixos.org/download/"
-  echo "You can either use this script in the live environment or booted into a system."
-  exit 1
-fi
 
 # Colors for output
 RED='\033[0;31m'
