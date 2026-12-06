@@ -11,6 +11,7 @@ let
     browser
     terminal
     fileManager
+    terminalFileManager
     kbdLayout
     kbdVariant
     capslockAsESC
@@ -63,6 +64,7 @@ in
             editor = "zeditor"
             browser = "${browser}"
             fileManager = "${fileManager}"
+            terminalFileManager = "${terminalFileManager}"
             capslockAsESC = ${lib.boolToString capslockAsESC}
             kbdLayout = "${kbdLayout}"
             kbdVariant = "${kbdVariant}"
