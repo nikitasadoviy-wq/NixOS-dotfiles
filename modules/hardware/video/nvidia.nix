@@ -1,5 +1,4 @@
 {
-  host,
   lib,
   pkgs,
   config,
@@ -42,7 +41,7 @@ in
     };
     graphics = {
       enable = true;
-      # package = config.boot.kernelPackages.nvidiaPackages.${nvidiaChannel};
+      # NVIDIA package selection is controlled by this profile's variables.nix.
       enable32Bit = true;
       extraPackages = with pkgs; [
         nvidia-vaapi-driver
