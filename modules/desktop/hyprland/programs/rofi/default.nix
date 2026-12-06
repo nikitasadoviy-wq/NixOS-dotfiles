@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (import ../../../../../hosts/${host}/variables.nix) terminal;
+  inherit (import ../../../../../hosts/${host}/variables.nix) terminal theme;
 in
 {
   home-manager.sharedModules = [
@@ -26,6 +26,7 @@ in
         source = ./colors;
         recursive = true;
       };
+      xdg.configFile."rofi/theme/current.rasi".source = ./colors/${theme}.rasi;
     })
   ];
 }
