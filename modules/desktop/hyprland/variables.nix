@@ -10,12 +10,21 @@ let
     bar
     browser
     terminal
+    editor
     fileManager
     kbdLayout
     kbdVariant
     capslockAsESC
     defaultWallpaper
     ;
+
+  editorCommand =
+    if builtins.elem editor [ "nixvim" "neovim" "nvchad" ] then "nvim"
+    else if editor == "zed" then "zeditor"
+    else if editor == "vscode" then "code"
+    else if editor == "helix" then "hx"
+    else if editor == "doom-emacs" then "emacs"
+    else "nano";
 
   # Import script modules
   # autowaybar = pkgs.callPackage ./scripts/autowaybar.nix { };
@@ -25,7 +34,7 @@ let
   fileManagerScript = pkgs.callPackage ./scripts/file-manager.nix { inherit terminal; };
   gamemode = pkgs.callPackage ./scripts/gamemode.nix { };
   keyboardswitch = pkgs.callPackage ./scripts/keyboardswitch.nix { };
-  keybinds-yad = pkgs.callPackage ./scripts/keybinds-yad.nix { };
+  keybinds-yad = pkgs.callPackage ./scripts/keybinds-yad.nix { inherit terminal browser editor fileManager; };
   # keybinds-rofi = pkgs.callPackage ./scripts/keybinds-yad.nix { };
   # mediactrl = pkgs.callPackage ./scripts/mediactrl.nix { };
   launcher = pkgs.callPackage ../../scripts/launcher.nix { inherit lib pkgs terminal; };
@@ -60,7 +69,7 @@ in
             launcher = "${getExe launcher}"
             bar = "${if bar == "wayle" then "wayle shell" else bar}"
             term = "${terminal}"
-            editor = "zeditor"
+            editor = "${editorCommand}"
             browser = "${browser}"
             fileManager = "${fileManager}"
             capslockAsESC = ${lib.boolToString capslockAsESC}
