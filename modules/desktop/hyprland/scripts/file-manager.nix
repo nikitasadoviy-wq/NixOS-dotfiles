@@ -8,7 +8,7 @@ pkgs.writeShellScriptBin "file-manager" ''
   case "$1" in
     nemo) exec nemo ;;
     thunar) exec thunar ;;
-    superfile) exec "$term" --class "fileManager" -e spf ;;
+    superfile) exec "$term" --class "fileManager" -e superfile ;;
     yazi) exec "$term" --class "fileManager" -e yazi ;;
     lf) exec "$term" --class "fileManager" -e lf ;;
     *) echo "Unsupported file manager: $1" >&2; exit 2 ;;
