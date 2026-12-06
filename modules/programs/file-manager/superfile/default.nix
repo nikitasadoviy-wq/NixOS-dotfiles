@@ -19,8 +19,9 @@ in
       xdg.desktopEntries.superfile = {
         name = "Superfile";
         genericName = "Terminal File Manager";
-        exec = "${terminal} --class \"fileManager\" -e superfile";
+        exec = "${terminal} --class \"fileManager\" -e superfile %f";
         terminal = false;
+        mimeType = [ "inode/directory" ];
         categories = [
           "System"
           "FileTools"
