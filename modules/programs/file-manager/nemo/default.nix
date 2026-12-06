@@ -5,6 +5,14 @@
     file-roller
   ];
 
-  services.gvfs.enable = true;
-  services.tumbler.enable = true;
+  home-manager.sharedModules = [
+    (_: {
+      xdg.mimeApps = {
+        enable = true;
+        defaultApplications = {
+          "inode/directory" = [ "nemo.desktop" ];
+        };
+      };
+    })
+  ];
 }
