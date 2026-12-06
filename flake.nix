@@ -85,7 +85,7 @@
         host:
         nixpkgs.lib.nixosSystem {
           # inherit system;
-          system = forAllSystems (system: system);
+          system = "x86_64-linux"; # The tracked host hardware configurations target x86_64.
           modules = [
             ./hosts/${host}/configuration.nix
           ];
