@@ -1,4 +1,7 @@
-{ ... }:
+{ host, ... }:
+let
+  inherit (import ../../hosts/${host}/variables.nix) bluetoothSupport;
+in
 {
   # Services to start
   services = {
@@ -29,7 +32,7 @@
         PermitRootLogin = "no";
       };
     };
-    blueman.enable = true; # Bluetooth Support
+    blueman.enable = bluetoothSupport; # Bluetooth Support
     tumbler.enable = true; # Image/video preview
 
     pulseaudio.enable = false;
