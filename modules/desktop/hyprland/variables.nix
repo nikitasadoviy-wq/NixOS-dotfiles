@@ -49,6 +49,11 @@ in
     (
       { config, ... }:
       {
+        home.packages = [
+          keybinds-yad
+          keyboardswitch
+        ];
+
         xdg.configFile."hypr/variables.lua" = {
           text = ''
             -- Scripts
