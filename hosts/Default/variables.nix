@@ -28,8 +28,8 @@
   batterySupport = false; # Whether device has a battery (laptop)
 
   # Localization
-  timezone = "Europe/London";
-  locale = "en_GB.UTF-8";
+  timezone = "Europe/Prague";
+  locale = "en_US.UTF-8";
   clock24h = true;
   kbdLayout = "gb";
   kbdVariant = "extd";
