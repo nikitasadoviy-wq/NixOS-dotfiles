@@ -948,9 +948,9 @@ clear
 info "Installing system..."
 nixos-install --flake "/mnt/nixos#$selected_host" --no-root-passwd || exit 1
 
-# Set the user password
+# Set the user password without embedding it in a shell command.
 echo -e "\n${BLUE}Setting password for $username...${NC}"
-nixos-enter --root /mnt -c "echo '$password' | passwd --stdin $username" || {
+printf '%s:%s\n' "$username" "$password" | nixos-enter --root /mnt -c "chpasswd" || {
   warn "Failed to set user password. You'll need to set it after booting."
 }
 
