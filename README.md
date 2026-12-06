@@ -12,6 +12,33 @@ A modular NixOS configuration built around **Hyprland**, **Home Manager** and **
 
 This repository is a personal fork of [Sly-Harvey/NixOS](https://github.com/Sly-Harvey/NixOS), adapted with additional theming and configuration changes. It is still a work in progress.
 
+## Screenshots
+
+<p align="center">
+  <img src=".github/assets/preview1.png" alt="Desktop screenshot 1" width="100%" />
+</p>
+
+<p align="center">
+  <img src=".github/assets/preview2.png" alt="Desktop screenshot 2" width="100%" />
+</p>
+
+<details>
+<summary>More screenshots</summary>
+
+<p align="center">
+  <img src=".github/assets/preview3.png" alt="Desktop screenshot 3" width="100%" />
+</p>
+
+<p align="center">
+  <img src=".github/assets/preview4.png" alt="Desktop screenshot 4" width="100%" />
+</p>
+
+<p align="center">
+  <img src=".github/assets/preview5.png" alt="Desktop screenshot 5" width="100%" />
+</p>
+
+</details>
+
 ## Features
 
 - Nix Flakes with an unstable Nixpkgs channel
