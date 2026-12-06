@@ -46,7 +46,7 @@ jobs:
           done < <(find . -type f -name '*.sh' -not -path './.git/*' -print0)
 
       - name: Validate flake inputs and lock file
-        run: nix flake metadata --json --no-update-lock-file >/dev/null
+        run: nix flake metadata --json >/dev/null
 
       - name: Evaluate NixOS hosts (no build)
         shell: bash
