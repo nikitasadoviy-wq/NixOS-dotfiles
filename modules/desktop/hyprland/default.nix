@@ -1,6 +1,5 @@
 {
   host,
-  inputs,
   config,
   lib,
   pkgs,
@@ -56,9 +55,10 @@ in
 
   programs.hyprland = {
     enable = true;
-    package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
-    portalPackage =
-      inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
+    # Use the Nixpkgs builds so they are served by cache.nixos.org instead of
+    # building Hyprland and its portal from the upstream flake on each install.
+    package = pkgs.hyprland;
+    portalPackage = pkgs.xdg-desktop-portal-hyprland;
     # withUWSM = true;
   };
 
