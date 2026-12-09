@@ -942,29 +942,28 @@ echo "Hardware configuration generated."
 
 git add * 2>/dev/null || true
 
-# Install the complete rice in a protected, persistent root-level directory.
-info "Copying NixOS configuration to /nixos..."
-mkdir -p /mnt/nixos
-cp -a "$SCRIPT_DIR/." /mnt/nixos/ || {
-  error "Failed to copy configuration to /mnt/nixos."
-  exit 1
-}
-chown -R root:root /mnt/nixos
-find /mnt/nixos -type d -exec chmod 0755 {} +
-find /mnt/nixos -type f -exec chmod go-w {} +
-
-# Keep /etc/nixos compatible with standard NixOS tooling.
+# Copy the complete rice directly into the installed system's standard configuration directory.
+info "Copying NixOS configuration to /etc/nixos..."
 mkdir -p /mnt/etc
 if [ -e /mnt/etc/nixos ] || [ -L /mnt/etc/nixos ]; then
-  mv /mnt/etc/nixos /mnt/etc/nixos.pre-flake
+  backup_path="/mnt/etc/nixos.pre-rice"
+  if [ -e "$backup_path" ] || [ -L "$backup_path" ]; then
+    backup_path="${backup_path}.$(date +%Y%m%d%H%M%S)"
+  fi
+  mv /mnt/etc/nixos "$backup_path"
+  info "Previous configuration preserved at ${backup_path#/mnt}"
 fi
-ln -s /nixos /mnt/etc/nixos
+mkdir -p /mnt/etc/nixos
+cp -a "$SCRIPT_DIR/." /mnt/etc/nixos/ || {
+  error "Failed to copy configuration to /mnt/etc/nixos."
+  exit 1
+}
 
 clear
 
-# Run nixos-install from the persistent configuration directory.
+# Run nixos-install from /etc/nixos.
 info "Installing system..."
-nixos-install --flake "/mnt/nixos#$selected_host" --no-root-passwd || exit 1
+nixos-install --flake "/mnt/etc/nixos#$selected_host" --no-root-passwd || exit 1
 
 # Set the user password without embedding it in a shell command.
 echo -e "\n${BLUE}Setting password for $username...${NC}"
@@ -1003,12 +1002,7 @@ chown -R "$uid:$gid" "/mnt/home/$username" || {
   warn "Failed to set ownership of user directories."
 }
 
-# The installed user should be able to maintain the flake after reboot.
-chown -R "$uid:$gid" /mnt/nixos || {
-  warn "Failed to set ownership of the NixOS configuration."
-}
-find /mnt/nixos -type d -exec chmod 0755 {} +
-find /mnt/nixos -type f -exec chmod u+rw,go+r {} +
+# Keep /etc/nixos root-managed; no recursive ownership or permission changes are applied.
 
 # All done!
 info "Installation complete!"
