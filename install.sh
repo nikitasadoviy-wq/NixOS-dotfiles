@@ -22,20 +22,21 @@ if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
   exit 1
 fi
 
-# Stage the complete repository in /nixos and continue from that stable path.
-if [[ "$SCRIPT_DIR" != "/nixos" ]]; then
-  sudo install -d -o root -g root -m 0755 /nixos
-  sudo cp -a "$SCRIPT_DIR/." /nixos/
-  sudo chown -R root:root /nixos
-  sudo find /nixos -type d -exec chmod 0755 {} +
-  sudo find /nixos -type f -exec chmod go-w {} +
+# Install the rice directly in the standard NixOS configuration directory.
+if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
+  # Replace a legacy /etc/nixos symlink with a real directory, without touching its target.
+  if [[ -L /etc/nixos ]]; then
+    sudo rm /etc/nixos
+  fi
+  sudo mkdir -p /etc/nixos
+  sudo cp -a "$SCRIPT_DIR/." /etc/nixos/
 fi
 
 if [[ $EUID -ne 0 ]]; then
-  exec sudo env NIXOS_DOTFILES_ROOT=1 bash /nixos/install.sh
+  exec sudo env NIXOS_DOTFILES_ROOT=1 bash /etc/nixos/install.sh
 fi
 
-cd /nixos
+cd /etc/nixos
 
 # Colors for output
 RED='\033[0;31m'
@@ -70,7 +71,7 @@ currentUser=$(logname)
 
 # Install the game wallpaper collection into the user's Pictures directory.
 user_home=$(getent passwd "$currentUser" | cut -d: -f6)
-wallpaper_source="/nixos/modules/themes/wallpapers/games"
+wallpaper_source="/etc/nixos/modules/themes/wallpapers/games"
 if [[ -n "$user_home" && -d "$wallpaper_source" ]]; then
   wallpaper_destination="$user_home/Pictures/Wallpapers/Games"
   install -d -o "$currentUser" -g "$(id -gn "$currentUser")" "$wallpaper_destination"
@@ -300,7 +301,7 @@ sudo git -C . add "flake.nix" 2>/dev/null || true
 
 # Build the new configuration
 info "Building NixOS configuration for host: $selected_host"
-sudo nixos-rebuild boot --flake "/nixos#$selected_host"
+sudo nixos-rebuild boot --flake "/etc/nixos#$selected_host"
 
 if [ $? -eq 0 ]; then
   echo
@@ -315,10 +316,4 @@ if [ $? -eq 0 ]; then
 #   failed
 fi
 
-# Let the installed user maintain the flake after the initial privileged setup.
-if [ -n "$currentUser" ] && id "$currentUser" >/dev/null 2>&1; then
-  user_group=$(id -gn "$currentUser")
-  chown -R "$currentUser:$user_group" /nixos
-  find /nixos -type d -exec chmod 0755 {} +
-  find /nixos -type f -exec chmod u+rw,go+r {} +
-fi
+# Keep /etc/nixos root-managed; no recursive ownership or permission changes are applied.
