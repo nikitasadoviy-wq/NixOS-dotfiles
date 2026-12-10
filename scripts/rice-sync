@@ -49,10 +49,12 @@ if [[ -z "$HOST" && -r "$TARGET/.rice-host" ]]; then HOST="$(<"$TARGET/.rice-hos
 [[ "$HOST" =~ ^[A-Za-z0-9_-]+$ && -f "$SOURCE/hosts/$HOST/configuration.nix" ]] || {
   echo "Invalid or unknown host: $HOST" >&2; exit 1;
 }
-command -v rsync >/dev/null || { echo "rsync is required; add pkgs.rsync to system packages." >&2; exit 1; }
-
 mkdir -p "$TARGET"
-rsync -a --delete --exclude='/.git' --exclude='/.git/**' \
+RSYNC=(rsync)
+if ! command -v rsync >/dev/null 2>&1; then
+  RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
+fi
+"${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
   --exclude='/hosts/*/hardware-configuration.nix' "$SOURCE/" "$TARGET/"
 printf '%s\n' "$HOST" > "$TARGET/.rice-host"
 chmod 0644 "$TARGET/.rice-host"
