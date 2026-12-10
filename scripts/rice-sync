@@ -55,7 +55,7 @@ if ! command -v rsync >/dev/null 2>&1; then
   RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
 fi
 "${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
-  --exclude='/hosts/*/hardware-configuration.nix' "$SOURCE/" "$TARGET/"
+  "$SOURCE/" "$TARGET/"
 printf '%s\n' "$HOST" > "$TARGET/.rice-host"
 chmod 0644 "$TARGET/.rice-host"
 
