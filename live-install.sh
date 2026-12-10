@@ -958,6 +958,7 @@ tar -C "$SCRIPT_DIR" --exclude='./.git' -cf - . | tar -C /mnt/etc/nixos -xf - ||
   error "Failed to copy configuration to /mnt/etc/nixos."
   exit 1
 }
+rm -rf /mnt/etc/nixos/.git
 
 # Preserve a user-owned Git checkout for future GitHub updates.
 mkdir -p "/mnt/home/$username/rice"
