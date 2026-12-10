@@ -22,21 +22,35 @@ if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
   exit 1
 fi
 
-# Install the rice directly in the standard NixOS configuration directory.
-if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
-  # Replace a legacy /etc/nixos symlink with a real directory, without touching its target.
-  if [[ -L /etc/nixos ]]; then
-    sudo rm /etc/nixos
+# Keep the Git checkout in ~/rice (user-owned); /etc/nixos is only a deployed copy.
+INSTALL_USER="${SUDO_USER:-${USER}}"
+USER_HOME="$(getent passwd "$INSTALL_USER" | cut -d: -f6)"
+RICE_SOURCE="$USER_HOME/rice"
+if [[ "$SCRIPT_DIR" != "$RICE_SOURCE" && ! -d "$RICE_SOURCE/.git" ]]; then
+  mkdir -p "$RICE_SOURCE"
+  tar -C "$SCRIPT_DIR" --exclude='./.git' -cf - . | tar -C "$RICE_SOURCE" -xf -
+  if [[ -d "$SCRIPT_DIR/.git" ]]; then
+    cp -a "$SCRIPT_DIR/.git" "$RICE_SOURCE/.git"
   fi
+  chown -R "$INSTALL_USER:$(id -gn "$INSTALL_USER")" "$RICE_SOURCE"
+fi
+
+if [[ ! -d "$RICE_SOURCE/.git" ]]; then
+  echo "A Git checkout is required at $RICE_SOURCE for rice-sync."
+  exit 1
+fi
+
+if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
+  [[ ! -L /etc/nixos ]] || sudo rm /etc/nixos
   sudo mkdir -p /etc/nixos
-  sudo cp -a "$SCRIPT_DIR/." /etc/nixos/
+  sudo tar -C "$RICE_SOURCE" --exclude='./.git' -cf - . | sudo tar -C /etc/nixos -xf -
 fi
 
 if [[ $EUID -ne 0 ]]; then
   exec sudo env NIXOS_DOTFILES_ROOT=1 bash /etc/nixos/install.sh
 fi
 
-cd /etc/nixos
+cd "$RICE_SOURCE"
 
 # Colors for output
 RED='\033[0;31m'
@@ -301,9 +315,16 @@ sudo git -C . add "flake.nix" 2>/dev/null || true
 
 # Build the new configuration
 info "Building NixOS configuration for host: $selected_host"
+printf '%s\\n' "$selected_host" | sudo tee /etc/nixos/.rice-host >/dev/null
+sudo install -Dm755 "$RICE_SOURCE/scripts/rice-sync" /usr/local/bin/rice-sync
 sudo nixos-rebuild boot --flake "/etc/nixos#$selected_host"
 
 if [ $? -eq 0 ]; then
+  user_zshrc="$user_home/.zshrc"
+  touch "$user_zshrc"
+  grep -Fqx "alias sync='sudo rice-sync --sync'" "$user_zshrc" || printf "%s\\n" "alias sync='sudo rice-sync --sync'" >> "$user_zshrc"
+  grep -Fqx "alias sync-github='sudo rice-sync --sync --github'" "$user_zshrc" || printf "%s\\n" "alias sync-github='sudo rice-sync --sync --github'" >> "$user_zshrc"
+  chown "$currentUser:$(id -gn "$currentUser")" "$user_zshrc"
   echo
   info "Set a local password for $currentUser"
   if ! passwd "$currentUser"; then
