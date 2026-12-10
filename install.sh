@@ -45,6 +45,8 @@ if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
   sudo mkdir -p /etc/nixos
   sudo tar -C "$RICE_SOURCE" --exclude='./.git' -cf - . | sudo tar -C /etc/nixos -xf -
 fi
+# /etc/nixos is a deployed snapshot, not the user-owned Git checkout.
+sudo rm -rf /etc/nixos/.git
 
 if [[ $EUID -ne 0 ]]; then
   exec sudo env NIXOS_DOTFILES_ROOT=1 bash /etc/nixos/install.sh
@@ -322,6 +324,7 @@ fi
 sudo mkdir -p /etc/nixos
 sudo "${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
  "$RICE_SOURCE/" /etc/nixos/
+sudo rm -rf /etc/nixos/.git
 
 # Build the new configuration from /etc/nixos; Git metadata stays in ~/rice.
 info "Building NixOS configuration for host: $selected_host"
