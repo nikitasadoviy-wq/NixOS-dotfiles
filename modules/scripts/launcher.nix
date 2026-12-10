@@ -5,6 +5,7 @@
   ...
 }:
 let
+  terminalExec = if terminal == "wezterm" then "wezterm start --" else "${terminal} -e";
   wallpaperDir = "${../themes/wallpapers}";
   wallpaperThumbs =
     pkgs.runCommand "wallpaper-thumbnails"
@@ -61,7 +62,7 @@ pkgs.writeShellScriptBin "launcher" ''
     sessions=$(tmux ls -F '#{session_name}: #{session_path} (#{session_windows} windows)' |
       rofi -dmenu -i -theme-str "$r_override" -theme "$rofi_theme" | cut -d: -f1)
     if [[ $sessions ]]; then
-      ${terminal} -e tmux attach -t "$sessions"
+      ${terminalExec} tmux attach -t "$sessions"
     fi
     ;;
   wallpaper)

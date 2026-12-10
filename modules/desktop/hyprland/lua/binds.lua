@@ -70,8 +70,8 @@ hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(editor))
 hl.bind(mainMod .. " + F", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("spotify"))
 hl.bind(mainMod .. " + SHIFT + Y", hl.dsp.exec_cmd("youtube-music"))
-hl.bind("CONTROL + ALT + DELETE", hl.dsp.exec_cmd(term .. " -e btop")) -- System Monitor
-hl.bind("CONTROL + ALT + M", hl.dsp.exec_cmd(term .. ' -e "microfetch"')) -- System Fetch
+hl.bind("CONTROL + ALT + DELETE", hl.dsp.exec_cmd(termExec .. " btop")) -- System Monitor
+hl.bind("CONTROL + ALT + M", hl.dsp.exec_cmd(termExec .. " microfetch")) -- System Fetch
 hl.bind(mainMod .. " + CTRL + C", hl.dsp.exec_cmd("hyprpicker --autocopy --format=hex")) -- Colour Picker
 
 -- Window manager
@@ -139,7 +139,7 @@ hl.bind(mainMod .. " + CTRL + mouse:275", hl.dsp.window.move({ workspace = "6", 
 hl.bind(mainMod .. " + CTRL + ALT + mouse:275", hl.dsp.window.move({ workspace = "7", follow = false }))
 
 -- Rebuild NixOS with a KeyBind
-hl.bind(mainMod .. " + U", hl.dsp.exec_cmd(term .. " --class \"rebuild\" -e rebuild"))
+hl.bind(mainMod .. " + U", hl.dsp.exec_cmd(termClassExec .. " rebuild " .. termExecFlag .. " rebuild"))
 
 -- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

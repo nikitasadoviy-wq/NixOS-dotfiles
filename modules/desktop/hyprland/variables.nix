@@ -18,6 +18,14 @@ let
     defaultWallpaper
     ;
 
+  terminalExec =
+    if terminal == "wezterm" then "wezterm start --"
+    else "${terminal} -e";
+  terminalClassExec =
+    if terminal == "wezterm" then "wezterm start --class"
+    else "${terminal} --class";
+  terminalExecFlag = if terminal == "wezterm" then "--" else "-e";
+
   editorCommand =
     if builtins.elem editor [ "nixvim" "neovim" "nvchad" ] then "nvim"
     else if editor == "zed" then "zeditor"
@@ -74,6 +82,9 @@ in
             launcher = "${getExe launcher}"
             bar = "${if bar == "wayle" then "wayle shell" else bar}"
             term = "${terminal}"
+            termExec = "${terminalExec}"
+            termClassExec = "${terminalClassExec}"
+            termExecFlag = "${terminalExecFlag}"
             editor = "${editorCommand}"
             browser = "${browser}"
             fileManager = "${fileManager}"
