@@ -45,7 +45,7 @@ let
   keybinds-yad = pkgs.callPackage ./scripts/keybinds-yad.nix { inherit terminal browser editor fileManager; };
   # keybinds-rofi = pkgs.callPackage ./scripts/keybinds-rofi.nix { };
   # mediactrl = pkgs.callPackage ./scripts/mediactrl.nix { };
-  launcher = pkgs.callPackage ../../scripts/launcher.nix { inherit lib pkgs terminalExec; };
+  launcher = pkgs.callPackage ../../scripts/launcher.nix { inherit lib pkgs terminal; };
   rofimusic = pkgs.callPackage ./scripts/rofimusic.nix { };
   screen-record = pkgs.callPackage ./scripts/screen-record.nix { };
   screenshot = pkgs.callPackage ./scripts/screenshot.nix { };
