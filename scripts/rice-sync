@@ -34,6 +34,10 @@ SOURCE="$USER_HOME/rice"
 git_user() { runuser -u "$SUDO_USER" -- git -C "$SOURCE" "$@"; }
 
 if (( DO_GITHUB )); then
+  CURRENT_BRANCH="$(git_user branch --show-current)"
+  [[ "$CURRENT_BRANCH" == "$BRANCH" ]] || {
+    echo "The checkout must be on '$BRANCH' before --github (current: $CURRENT_BRANCH)." >&2; exit 1;
+  }
   git_user diff --quiet && git_user diff --cached --quiet || {
     echo "Tracked local changes exist; commit or stash them before --github." >&2; exit 1;
   }
@@ -50,6 +54,9 @@ if [[ -z "$HOST" && -r "$TARGET/.rice-host" ]]; then HOST="$(<"$TARGET/.rice-hos
   echo "Invalid or unknown host: $HOST" >&2; exit 1;
 }
 mkdir -p "$TARGET"
+# /etc/nixos is a deployed copy, never the canonical Git checkout.
+# Remove stale metadata left by older installers before invoking Nix.
+rm -rf -- "$TARGET/.git"
 RSYNC=(rsync)
 if ! command -v rsync >/dev/null 2>&1; then
   RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
