@@ -165,6 +165,10 @@
             grep = "grep --color=always";
             pokemon = "pokego --random 1-8 --no-title";
 
+            # Rice synchronization
+            sync = "sudo rice-sync --sync --host ${host}";
+            sync-github = "sudo rice-sync --sync --github --host ${host}";
+
             # Nixos
             nrs-nh = "nh os switch";
             nrt-nh = "nh os test";
