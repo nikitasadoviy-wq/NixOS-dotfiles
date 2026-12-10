@@ -954,10 +954,19 @@ if [ -e /mnt/etc/nixos ] || [ -L /mnt/etc/nixos ]; then
   info "Previous configuration preserved at ${backup_path#/mnt}"
 fi
 mkdir -p /mnt/etc/nixos
-cp -a "$SCRIPT_DIR/." /mnt/etc/nixos/ || {
+tar -C "$SCRIPT_DIR" --exclude='./.git' -cf - . | tar -C /mnt/etc/nixos -xf - || {
   error "Failed to copy configuration to /mnt/etc/nixos."
   exit 1
 }
+
+# Preserve a user-owned Git checkout for future GitHub updates.
+mkdir -p "/mnt/home/$username/rice"
+tar -C "$SCRIPT_DIR" -cf - . | tar -C "/mnt/home/$username/rice" -xf - || {
+  error "Failed to prepare the user's rice Git checkout."
+  exit 1
+}
+install -Dm755 "$SCRIPT_DIR/scripts/rice-sync" /mnt/usr/local/bin/rice-sync
+printf '%s\\n' "$selected_host" > /mnt/etc/nixos/.rice-host
 
 clear
 
@@ -986,6 +995,12 @@ if [ -d "$wallpaper_source" ]; then
 else
   warn "Game wallpaper collection not found; skipping wallpaper copy."
 fi
+
+# Install rice-sync aliases in the new user's zsh configuration.
+zshrc="/mnt/home/$username/.zshrc"
+touch "$zshrc"
+grep -Fqx "alias sync='sudo rice-sync --sync'" "$zshrc" || printf "%s\\n" "alias sync='sudo rice-sync --sync'" >> "$zshrc"
+grep -Fqx "alias sync-github='sudo rice-sync --sync --github'" "$zshrc" || printf "%s\\n" "alias sync-github='sudo rice-sync --sync --github'" >> "$zshrc"
 
 # Set proper ownership of user directories
 uid=$(awk -F: -v user="$username" '$1 == user {print $3}' /mnt/etc/passwd)

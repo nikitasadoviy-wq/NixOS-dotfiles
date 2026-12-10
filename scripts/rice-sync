@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+TARGET=/etc/nixos
+BRANCH=master
+DO_SYNC=0
+DO_GITHUB=0
+HOST=""
+
+usage() { echo "Usage: sudo rice-sync --sync [--github] [--host HOST]"; }
+while (($#)); do
+  case "$1" in
+    --sync|-sync) DO_SYNC=1 ;;
+    --github) DO_GITHUB=1 ;;
+    --host) (($# >= 2)) || { usage >&2; exit 2; }; HOST="$2"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+[[ $EUID -eq 0 ]] || { echo "Run with sudo: sudo rice-sync --sync" >&2; exit 1; }
+(( DO_SYNC )) || { usage >&2; exit 2; }
+[[ -n ${SUDO_USER:-} && $SUDO_USER != root ]] || {
+  echo "Run through sudo from a regular user account." >&2; exit 1;
+}
+
+USER_HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
+[[ -n "$USER_HOME" && -d "$USER_HOME" ]] || { echo "Cannot find home for $SUDO_USER" >&2; exit 1; }
+SOURCE="$USER_HOME/rice"
+[[ -f "$SOURCE/flake.nix" && -d "$SOURCE/.git" ]] || {
+  echo "Expected the Git checkout at $SOURCE" >&2; exit 1;
+}
+git_user() { runuser -u "$SUDO_USER" -- git -C "$SOURCE" "$@"; }
+
+if (( DO_GITHUB )); then
+  git_user diff --quiet && git_user diff --cached --quiet || {
+    echo "Tracked local changes exist; commit or stash them before --github." >&2; exit 1;
+  }
+  [[ -z "$(git_user ls-files --others --exclude-standard)" ]] || {
+    echo "Untracked files exist; commit or move them before --github." >&2; exit 1;
+  }
+  git_user fetch origin "$BRANCH"
+  git_user merge --ff-only "origin/$BRANCH"
+fi
+
+if [[ -z "$HOST" && -r "$TARGET/.rice-host" ]]; then HOST="$(<"$TARGET/.rice-host")"; fi
+[[ -n "$HOST" ]] || { echo "No host selected; pass --host HOST." >&2; exit 1; }
+[[ "$HOST" =~ ^[A-Za-z0-9_-]+$ && -f "$SOURCE/hosts/$HOST/configuration.nix" ]] || {
+  echo "Invalid or unknown host: $HOST" >&2; exit 1;
+}
+mkdir -p "$TARGET"
+RSYNC=(rsync)
+if ! command -v rsync >/dev/null 2>&1; then
+  RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
+fi
+"${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
+  "$SOURCE/" "$TARGET/"
+printf '%s\n' "$HOST" > "$TARGET/.rice-host"
+chmod 0644 "$TARGET/.rice-host"
+
+echo "Rebuilding $HOST from $TARGET..."
+nixos-rebuild switch --flake "$TARGET#$HOST"
+echo "Rice synchronized successfully."

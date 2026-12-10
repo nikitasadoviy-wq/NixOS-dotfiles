@@ -165,6 +165,10 @@
             grep = "grep --color=always";
             pokemon = "pokego --random 1-8 --no-title";
 
+            # Rice synchronization
+            sync = "sudo rice-sync --sync";
+            sync-github = "sudo rice-sync --sync --github";
+
             # Nixos
             nrs-nh = "nh os switch";
             nrt-nh = "nh os test";
@@ -172,10 +176,10 @@
             list-gens = "nixos-rebuild list-generations";
             find-store-path = ''function { nix-shell -p $1 --command "nix eval -f \"<nixpkgs>\" --raw $1" }'';
             update-input = "nix flake update $@";
-            sysup = "nix flake update --flake /nixos && rebuild";
+            sysup = "sync-github";
 
             # Directory Shortcuts.
-            dots = "cd /nixos";
+            dots = "cd ~/rice";
             games = "cd /mnt/games/";
             work = "cd /mnt/work/";
             media = "cd /mnt/work/media/";
