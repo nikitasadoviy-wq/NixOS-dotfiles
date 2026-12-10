@@ -310,10 +310,16 @@ else
   sudo nixos-generate-config --show-hardware-config | sudo tee "./hosts/$selected_host/hardware-configuration.nix" >/dev/null
 fi
 
-sudo git -C . add "hosts/$selected_host/*" 2>/dev/null || true
-sudo git -C . add "flake.nix" 2>/dev/null || true
+# Deploy the edited host configuration before building from the single canonical path.
+RSYNC=(rsync)
+if ! command -v rsync >/dev/null 2>&1; then
+  RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
+fi
+sudo mkdir -p /etc/nixos
+sudo "${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
+  --exclude='/hosts/*/hardware-configuration.nix' "$RICE_SOURCE/" /etc/nixos/
 
-# Build the new configuration
+# Build the new configuration from /etc/nixos; Git metadata stays in ~/rice.
 info "Building NixOS configuration for host: $selected_host"
 printf '%s\\n' "$selected_host" | sudo tee /etc/nixos/.rice-host >/dev/null
 sudo install -Dm755 "$RICE_SOURCE/scripts/rice-sync" /usr/local/bin/rice-sync
