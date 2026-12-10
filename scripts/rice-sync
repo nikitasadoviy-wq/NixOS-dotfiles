@@ -49,6 +49,9 @@ if [[ -z "$HOST" && -r "$TARGET/.rice-host" ]]; then HOST="$(<"$TARGET/.rice-hos
 [[ "$HOST" =~ ^[A-Za-z0-9_-]+$ && -f "$SOURCE/hosts/$HOST/configuration.nix" ]] || {
   echo "Invalid or unknown host: $HOST" >&2; exit 1;
 }
+# /etc/nixos is a deployed snapshot, never a Git checkout. Remove stale metadata
+# left by older installers; rsync --delete intentionally preserves excluded paths.
+rm -rf "$TARGET/.git"
 mkdir -p "$TARGET"
 RSYNC=(rsync)
 if ! command -v rsync >/dev/null 2>&1; then
@@ -56,6 +59,7 @@ if ! command -v rsync >/dev/null 2>&1; then
 fi
 "${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
   "$SOURCE/" "$TARGET/"
+rm -rf "$TARGET/.git"
 printf '%s\n' "$HOST" > "$TARGET/.rice-host"
 chmod 0644 "$TARGET/.rice-host"
 
