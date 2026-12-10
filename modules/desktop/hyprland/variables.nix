@@ -18,6 +18,14 @@ let
     defaultWallpaper
     ;
 
+  terminalExec =
+    if terminal == "wezterm" then "wezterm start --"
+    else "${terminal} -e";
+  terminalClassExec =
+    if terminal == "wezterm" then "wezterm start --class"
+    else "${terminal} --class";
+  terminalExecFlag = if terminal == "wezterm" then "--" else "-e";
+
   editorCommand =
     if builtins.elem editor [ "nixvim" "neovim" "nvchad" ] then "nvim"
     else if editor == "zed" then "zeditor"
@@ -37,7 +45,7 @@ let
   keybinds-yad = pkgs.callPackage ./scripts/keybinds-yad.nix { inherit terminal browser editor fileManager; };
   # keybinds-rofi = pkgs.callPackage ./scripts/keybinds-rofi.nix { };
   # mediactrl = pkgs.callPackage ./scripts/mediactrl.nix { };
-  launcher = pkgs.callPackage ../../scripts/launcher.nix { inherit lib pkgs terminal; };
+  launcher = pkgs.callPackage ../../scripts/launcher.nix { inherit lib pkgs terminalExec; };
   rofimusic = pkgs.callPackage ./scripts/rofimusic.nix { };
   screen-record = pkgs.callPackage ./scripts/screen-record.nix { };
   screenshot = pkgs.callPackage ./scripts/screenshot.nix { };
@@ -74,6 +82,9 @@ in
             launcher = "${getExe launcher}"
             bar = "${if bar == "wayle" then "wayle shell" else bar}"
             term = "${terminal}"
+            termExec = "${terminalExec}"
+            termClassExec = "${terminalClassExec}"
+            termExecFlag = "${terminalExecFlag}"
             editor = "${editorCommand}"
             browser = "${browser}"
             fileManager = "${fileManager}"
