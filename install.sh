@@ -310,6 +310,10 @@ else
   sudo nixos-generate-config --show-hardware-config | sudo tee "./hosts/$selected_host/hardware-configuration.nix" >/dev/null
 fi
 
+# The installer runs as root, but the canonical Git checkout must remain user-owned.
+chown -R "$currentUser:$(id -gn "$currentUser")" "$RICE_SOURCE/hosts/$selected_host"
+chown "$currentUser:$(id -gn "$currentUser")" "$RICE_SOURCE/flake.nix"
+
 # Deploy the edited host configuration before building from the single canonical path.
 RSYNC=(rsync)
 if ! command -v rsync >/dev/null 2>&1; then
