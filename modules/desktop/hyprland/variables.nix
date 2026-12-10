@@ -80,7 +80,7 @@ in
 
             mainMod = "SUPER"
             launcher = "${getExe launcher}"
-            bar = "${if bar == "wayle" then "wayle shell" else bar}"
+            bar = "${if bar == "wayle" then "wayle shell" else if bar == "noctalia" then "noctalia-shell" else bar}"
             term = "${terminal}"
             termExec = "${terminalExec}"
             termClassExec = "${terminalClassExec}"
