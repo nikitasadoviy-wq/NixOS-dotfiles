@@ -315,6 +315,8 @@ chown -R "$currentUser:$(id -gn "$currentUser")" "$RICE_SOURCE/hosts/$selected_h
 chown "$currentUser:$(id -gn "$currentUser")" "$RICE_SOURCE/flake.nix"
 
 # Deploy the edited host configuration before building from the single canonical path.
+# /etc/nixos must not retain stale Git metadata from older installations.
+sudo rm -rf /etc/nixos/.git
 RSYNC=(rsync)
 if ! command -v rsync >/dev/null 2>&1; then
   RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
@@ -325,7 +327,7 @@ sudo "${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
 
 # Build the new configuration from /etc/nixos; Git metadata stays in ~/rice.
 info "Building NixOS configuration for host: $selected_host"
-printf '%s\\n' "$selected_host" | sudo tee /etc/nixos/.rice-host >/dev/null
+printf '%s\n' "$selected_host" | sudo tee /etc/nixos/.rice-host >/dev/null
 sudo install -Dm755 "$RICE_SOURCE/scripts/rice-sync" /usr/local/bin/rice-sync
 sudo nixos-rebuild boot --flake "/etc/nixos#$selected_host"
 
