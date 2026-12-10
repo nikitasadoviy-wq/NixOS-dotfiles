@@ -317,7 +317,7 @@ if ! command -v rsync >/dev/null 2>&1; then
 fi
 sudo mkdir -p /etc/nixos
 sudo "${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
-  --exclude='/hosts/*/hardware-configuration.nix' "$RICE_SOURCE/" /etc/nixos/
+ "$RICE_SOURCE/" /etc/nixos/
 
 # Build the new configuration from /etc/nixos; Git metadata stays in ~/rice.
 info "Building NixOS configuration for host: $selected_host"
