@@ -166,8 +166,8 @@
             pokemon = "pokego --random 1-8 --no-title";
 
             # Rice synchronization
-            sync = "sudo rice-sync --sync --host ${host}";
-            sync-github = "sudo rice-sync --sync --github --host ${host}";
+            sync = "sudo rice-sync --sync";
+            sync-github = "sudo rice-sync --sync --github";
 
             # Nixos
             nrs-nh = "nh os switch";
