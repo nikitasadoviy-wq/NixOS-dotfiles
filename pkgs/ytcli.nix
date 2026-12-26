@@ -27,13 +27,12 @@ python3Packages.buildPythonApplication {
     python3Packages.wheel
   ];
 
-  # The PyPI sdist declares the wrong distribution name mpu.
-  # ytcli actually uses the mpv Python binding, provided by Nixpkgs as
-  # python3Packages.mpv. Fix the generated package metadata before the
-  # runtime dependency check runs.
+  # The published sdist has a stale/mistyped python-mpu requirement.
+  # ytcli imports the mpv module and uses the python-mpv binding, provided
+  # by Nixpkgs as python3Packages.mpv. Normalize either spelling in metadata.
   postPatch = ''
-    find . -type f \( -name 'PKG-INFO' -o -name 'METADATA' \) \
-      -exec sed -i 's/^Requires-Dist: mpu$/Requires-Dist: mpv/' {} +
+    find . -type f \\( -name 'PKG-INFO' -o -name 'METADATA' \\) \\
+      -exec sed -i -E 's/^Requires-Dist: (python-)?mpu(.*)$/Requires-Dist: python-mpv\\2/' {} +
   '';
 
   dependencies = with python3Packages; [
