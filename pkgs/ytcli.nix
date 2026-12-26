@@ -27,13 +27,13 @@ python3Packages.buildPythonApplication {
     python3Packages.wheel
   ];
 
-  # The PyPI sdist has a stale typo ("python-mpu") in its dependency
-  # metadata. Nixpkgs provides this binding as python3Packages.mpv and
-  # its installed distribution name is "mpv".
+  # The PyPI sdist declares the wrong distribution name "mpu".
+  # ytcli actually uses the mpv Python binding, provided by Nixpkgs as
+  # python3Packages.mpv. Fix the generated package metadata before the
+  # runtime dependency check runs.
   postPatch = ''
-    grep -RIl 'python-mpu\|python-mpv' . | while IFS= read -r file; do
-      sed -i -e 's/python-mpu/mpv/g' -e 's/python-mpv/mpv/g' "$file"
-    done
+    find . -type f \\( -name 'PKG-INFO' -o -name 'METADATA' \\) \\
+      -exec sed -i 's/^Requires-Dist: mpu$/Requires-Dist: mpv/' {} +
   '';
 
   dependencies = with python3Packages; [
@@ -44,8 +44,8 @@ python3Packages.buildPythonApplication {
   ];
 
   postFixup = ''
-    wrapProgram "$out/bin/ytcli" \
-      --prefix PATH : ${lib.makeBinPath [ mpv yt-dlp ffmpeg ]} \
+    wrapProgram "$out/bin/ytcli" \\
+      --prefix PATH : ${lib.makeBinPath [ mpv yt-dlp ffmpeg ]} \\
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ mpv-unwrapped ]}
   '';
 
