@@ -28,10 +28,11 @@ python3Packages.buildPythonApplication {
   ];
 
   # The PyPI sdist has a stale typo ("python-mpu") in its dependency
-  # metadata. The application imports the "mpv" module from python-mpv.
+  # metadata. Nixpkgs provides this binding as python3Packages.mpv and
+  # its installed distribution name is "mpv".
   postPatch = ''
-    grep -RIl 'python-mpu' . | while IFS= read -r file; do
-      substituteInPlace "$file" --replace-fail 'python-mpu' 'python-mpv'
+    grep -RIl 'python-mpu\|python-mpv' . | while IFS= read -r file; do
+      sed -i -e 's/python-mpu/mpv/g' -e 's/python-mpv/mpv/g' "$file"
     done
   '';
 
