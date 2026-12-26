@@ -31,8 +31,8 @@ python3Packages.buildPythonApplication {
   # ytcli imports the mpv module and uses the python-mpv binding, provided
   # by Nixpkgs as python3Packages.mpv. Normalize either spelling in metadata.
   postPatch = ''
-    find . -type f \\( -name 'PKG-INFO' -o -name 'METADATA' \\) \\
-      -exec sed -i 's/^Requires-Dist: python-mpu/Requires-Dist: python-mpv/; s/^Requires-Dist: mpu/Requires-Dist: python-mpv/' {} +
+    find . -type f -name 'PKG-INFO' -exec sed -i -e 's/^Requires-Dist: python-mpu/Requires-Dist: python-mpv/' -e 's/^Requires-Dist: mpu/Requires-Dist: python-mpv/' {} +
+    find . -type f -name 'METADATA' -exec sed -i -e 's/^Requires-Dist: python-mpu/Requires-Dist: python-mpv/' -e 's/^Requires-Dist: mpu/Requires-Dist: python-mpv/' {} +
   '';
 
   dependencies = with python3Packages; [
