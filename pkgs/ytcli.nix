@@ -32,7 +32,7 @@ python3Packages.buildPythonApplication {
   # by Nixpkgs as python3Packages.mpv. Normalize either spelling in metadata.
   postPatch = ''
     find . -type f \\( -name 'PKG-INFO' -o -name 'METADATA' \\) \\
-      -exec sed -i -E 's/^Requires-Dist: (python-)?mpu(.*)$/Requires-Dist: python-mpv\\2/' {} +
+      -exec sed -i 's/^Requires-Dist: python-mpu/Requires-Dist: python-mpv/; s/^Requires-Dist: mpu/Requires-Dist: python-mpv/' {} +
   '';
 
   dependencies = with python3Packages; [
