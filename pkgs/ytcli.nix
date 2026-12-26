@@ -27,6 +27,14 @@ python3Packages.buildPythonApplication {
     python3Packages.wheel
   ];
 
+  # The PyPI sdist has a stale typo ("python-mpu") in its dependency
+  # metadata. The application imports the "mpv" module from python-mpv.
+  postPatch = ''
+    grep -RIl 'python-mpu' . | while IFS= read -r file; do
+      substituteInPlace "$file" --replace-fail 'python-mpu' 'python-mpv'
+    done
+  '';
+
   dependencies = with python3Packages; [
     textual
     yt-dlp
