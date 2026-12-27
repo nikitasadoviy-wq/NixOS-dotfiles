@@ -21,18 +21,13 @@
       url = "github:x45iq/xmcl-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    cordial = {
-      url = "git+https://github.com/luohoa97/cordial";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nix-doom-emacs-unstraightened = {
       url = "github:marienz/nix-doom-emacs-unstraightened";
       inputs.nixpkgs.follows = ""; # Doesn't use nixpkgs
     };
-    noctalia = {
-      url = "github:noctalia-dev/noctalia-shell";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Track the upstream cache branch and keep its own nixpkgs input.
+    # Following our system nixpkgs changes the derivation hash and misses Cachix.
+    noctalia.url = "github:noctalia-dev/noctalia/cachix";
     doom-config = {
       url = "github:Sly-Harvey/doom";
       flake = false;
