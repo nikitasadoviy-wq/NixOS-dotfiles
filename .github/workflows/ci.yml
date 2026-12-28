@@ -50,6 +50,24 @@ jobs:
       - name: Validate flake inputs and lock file
         run: nix flake metadata --json >/dev/null
 
+      - name: Prepare CI hardware configuration
+        shell: bash
+        run: |
+          cat > hardware-configuration.nix <<'EOF'
+          { ... }:
+          {
+            fileSystems."/" = {
+              device = "/dev/disk/by-label/nixos";
+              fsType = "ext4";
+            };
+            fileSystems."/boot" = {
+              device = "/dev/disk/by-label/boot";
+              fsType = "vfat";
+            };
+          }
+          EOF
+          git add -f hardware-configuration.nix
+
       - name: Evaluate NixOS hosts (no build)
         shell: bash
         run: |
