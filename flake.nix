@@ -21,7 +21,10 @@
       url = "github:x45iq/xmcl-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    xylarblox.url = "github:XylarBloxHQ/XylarBlox";
+    xylarblox = {
+      url = "github:XylarBloxHQ/XylarBlox";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nix-doom-emacs-unstraightened = {
       url = "github:marienz/nix-doom-emacs-unstraightened";
       inputs.nixpkgs.follows = ""; # Doesn't use nixpkgs
