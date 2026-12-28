@@ -9,7 +9,7 @@ in
       enable = true;
       extraArgs = "--keep-since 7d --keep 3";
     };
-    flake = "/nixos";
+    flake = "/etc/nixos";
   };
 
   # environment.systemPackages = with pkgs; [
