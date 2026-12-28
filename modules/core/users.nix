@@ -2,6 +2,8 @@
   pkgs,
   inputs,
   host,
+  lib,
+  config,
   ...
 }:
 let
@@ -46,21 +48,22 @@ in
     mutableUsers = true;
     users.${username} = {
       isNormalUser = true;
-      extraGroups = [
-        "wheel"
-        "input"
-        "networkmanager"
-        "video"
-        "audio"
-        "libvirtd"
-        "kvm"
-        "docker"
-        "disk"
-        "adbusers"
-        "lp"
-        "scanner"
-        "vboxusers"
-      ];
+      extraGroups =
+        [
+          "wheel"
+          "input"
+          "networkmanager"
+          "video"
+          "audio"
+          "lp"
+          "scanner"
+        ]
+        ++ lib.optionals config.virtualisation.libvirtd.enable [
+          "libvirtd"
+          "kvm"
+        ]
+        ++ lib.optionals config.virtualisation.docker.enable [ "docker" ]
+        ++ lib.optionals config.virtualisation.virtualbox.host.enable [ "vboxusers" ];
       shell = pkgs.${shell};
       ignoreShellProgramCheck = true;
     };
