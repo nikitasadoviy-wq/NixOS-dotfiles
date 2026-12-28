@@ -23,7 +23,7 @@ if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
   exit 1
 fi
 
-# /etc/nixos is the single working tree: configuration and Git repository live together.
+# Deploy the rice itself to /etc/nixos; the source checkout remains outside the system config.
 INSTALL_USER="\${SUDO_USER:-\${USER}}"
 USER_HOME="$(getent passwd "$INSTALL_USER" | cut -d: -f6)"
 if [[ -z "$USER_HOME" ]]; then
@@ -33,7 +33,7 @@ fi
 
 if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
   sudo mkdir -p /etc/nixos
-  sudo cp -a "$SCRIPT_DIR/." /etc/nixos/
+  sudo bash "$SCRIPT_DIR/scripts/deploy-config" "$SCRIPT_DIR" /etc/nixos
   sudo chown -R "$INSTALL_USER:$(id -gn "$INSTALL_USER")" /etc/nixos
 fi
 
