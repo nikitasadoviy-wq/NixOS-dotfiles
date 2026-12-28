@@ -5,7 +5,6 @@
   theme = "catppuccin"; # gruvbox, catppuccin, dracula, rose-pine
   bar = "noctalia"; # waybar, noctalia, wayle
   waybarTheme = "minimal"; # stylish, minimal
-  sddmTheme = "jake_the_dog"; # astronaut, black_hole, purple_leaves, jake_the_dog, hyprland_kath
   defaultWallpaper = "evening-sky.webp"; # Change with SUPER + SHIFT + W (Hyprland)
   hyprlockWallpaper = "kurzgesagt-galaxies.webp";
 
