@@ -23,34 +23,25 @@ if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
   exit 1
 fi
 
-# Keep the Git checkout in ~/rice (user-owned); /etc/nixos is only a deployed copy.
-INSTALL_USER="${SUDO_USER:-${USER}}"
+# /etc/nixos is the single working tree: configuration and Git repository live together.
+INSTALL_USER="\${SUDO_USER:-\${USER}}"
 USER_HOME="$(getent passwd "$INSTALL_USER" | cut -d: -f6)"
-RICE_SOURCE="$USER_HOME/rice"
-if [[ "$SCRIPT_DIR" != "$RICE_SOURCE" && ! -d "$RICE_SOURCE/.git" ]]; then
-  mkdir -p "$RICE_SOURCE"
-  tar -C "$SCRIPT_DIR" --exclude='./.git' -cf - . | tar -C "$RICE_SOURCE" -xf -
-  if [[ -d "$SCRIPT_DIR/.git" ]]; then
-    cp -a "$SCRIPT_DIR/.git" "$RICE_SOURCE/.git"
-  fi
-  chown -R "$INSTALL_USER:$(id -gn "$INSTALL_USER")" "$RICE_SOURCE"
-fi
-
-if [[ ! -d "$RICE_SOURCE/.git" ]]; then
-  echo "A Git checkout is required at $RICE_SOURCE for rice-sync."
+if [[ -z "$USER_HOME" ]]; then
+  echo "Cannot determine home directory for $INSTALL_USER." >&2
   exit 1
 fi
 
 if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
-  [[ ! -L /etc/nixos ]] || sudo rm /etc/nixos
-  sudo bash "$RICE_SOURCE/scripts/deploy-config" "$RICE_SOURCE" /etc/nixos
+  sudo mkdir -p /etc/nixos
+  sudo cp -a "$SCRIPT_DIR/." /etc/nixos/
+  sudo chown -R "$INSTALL_USER:$(id -gn "$INSTALL_USER")" /etc/nixos
 fi
 
 if [[ $EUID -ne 0 ]]; then
   exec sudo env NIXOS_DOTFILES_ROOT=1 bash /etc/nixos/install.sh
 fi
 
-cd "$RICE_SOURCE"
+cd /etc/nixos
 
 # Colors for output
 RED='\033[0;31m'
@@ -227,59 +218,7 @@ add_host_to_flake() {
   return 0
 }
 
-info "NixOS Configuration Host Selection"
-
-available_hosts=($(list_hosts))
-
-if [ ${#available_hosts[@]} -eq 0 ]; then
-  error "No hosts found in hosts directory"
-  exit 1
-fi
-
-echo -e "\nAvailable hosts:"
-for i in "${!available_hosts[@]}"; do
-  echo "  $((i + 1))) ${available_hosts[$i]}"
-done
-echo "  n) Create new host"
-
-while true; do
-  read -p "Select host to use [Default: 1]: " host_choice
-  host_choice=${host_choice:-1}
-
-  if [[ "$host_choice" == "n" ]] || [[ "$host_choice" == "N" ]]; then
-    read -p "Enter name for new host: " new_host_name
-
-    if [[ ! "$new_host_name" =~ ^[a-zA-Z0-9_-]+$ ]]; then
-      error "Invalid host name. Use only letters, numbers, hyphens, and underscores."
-      continue
-    fi
-
-    echo "Select template host:"
-    for i in "${!available_hosts[@]}"; do
-      echo "  $((i + 1))) ${available_hosts[$i]}"
-    done
-
-    read -p "Template choice [Default: 1]: " template_choice
-    template_choice=${template_choice:-1}
-
-    if [[ "$template_choice" =~ ^[0-9]+$ ]] && [ "$template_choice" -ge 1 ] && [ "$template_choice" -le ${#available_hosts[@]} ]; then
-      template_host="${available_hosts[$((template_choice - 1))]}"
-
-      if create_new_host "$new_host_name" "$template_host"; then
-        selected_host="$new_host_name"
-        add_host_to_flake "$selected_host"
-        break
-      fi
-    else
-      error "Invalid choice. Please try again."
-    fi
-  elif [[ "$host_choice" =~ ^[0-9]+$ ]] && [ "$host_choice" -ge 1 ] && [ "$host_choice" -le ${#available_hosts[@]} ]; then
-    selected_host="${available_hosts[$((host_choice - 1))]}"
-    break
-  else
-    error "Invalid choice. Please try again."
-  fi
-done
+selected_host="Singularity"
 
 info "Using host: $selected_host"
 
@@ -301,34 +240,17 @@ if ! sudo nixos-generate-config --show-hardware-config | sudo tee "$hardware_tmp
   exit 1
 fi
 sudo chown "$currentUser:$(id -gn "$currentUser")" "$hardware_tmp"
-mv "$hardware_tmp" "./hosts/$selected_host/hardware-configuration.nix" || {
+mv "$hardware_tmp" "./hardware-configuration.nix" || {
   error "Failed to install generated hardware configuration."
   exit 1
 }
 
-chown -R "$currentUser:$(id -gn "$currentUser")" "$RICE_SOURCE/hosts/$selected_host"
-chown "$currentUser:$(id -gn "$currentUser")" "$RICE_SOURCE/flake.nix"
-
-sudo rm -rf /etc/nixos/.git
-RSYNC=(rsync)
-if ! command -v rsync >/dev/null 2>&1; then
-  RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
-fi
-sudo mkdir -p /etc/nixos
-sudo "${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
- "$RICE_SOURCE/" /etc/nixos/
+chown -R "$currentUser:$(id -gn "$currentUser")" /etc/nixos
 
 info "Building NixOS configuration for host: $selected_host"
-printf '%s\n' "$selected_host" | sudo tee /etc/nixos/.rice-host >/dev/null
-sudo install -Dm755 "$RICE_SOURCE/scripts/rice-sync" /usr/local/bin/rice-sync
 sudo nixos-rebuild boot --flake "/etc/nixos#$selected_host"
 
 if [ $? -eq 0 ]; then
-  user_zshrc="$user_home/.zshrc"
-  touch "$user_zshrc"
-  grep -Fqx "alias sync='sudo rice-sync --sync'" "$user_zshrc" || printf "%s\\n" "alias sync='sudo rice-sync --sync'" >> "$user_zshrc"
-  grep -Fqx "alias sync-github='sudo rice-sync --sync --github'" "$user_zshrc" || printf "%s\\n" "alias sync-github='sudo rice-sync --sync --github'" >> "$user_zshrc"
-  chown "$currentUser:$(id -gn "$currentUser")" "$user_zshrc"
   echo
   info "Set a local password for $currentUser"
   if ! passwd "$currentUser"; then
