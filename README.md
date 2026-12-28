@@ -44,26 +44,20 @@ This repository is a personal fork of [Sly-Harvey/NixOS](https://github.com/Sly-
 - Interactive installation scripts for an existing NixOS installation and the NixOS live environment.
 - GitHub Actions checks for Nix and shell syntax, flake metadata and host evaluation.
 
-## Desktop and host profiles
+## Desktop and host profile
 
-Both tracked profiles use Hyprland, Kitty, Nixvim and Nemo. Their current defaults are:
+The rice currently ships one supported profile: `Singularity`.
 
-| Setting | `Default` | `Singularity` |
-| --- | --- | --- |
-| Theme | Gruvbox | Catppuccin |
-| Panel | Waybar | Noctalia |
-| Browser | LibreWolf | Zen Browser Beta |
-| Terminal | Kitty | Kitty |
-| Editor | Nixvim | Nixvim |
-| File manager | Nemo | Nemo |
-| GPU profile | Optional | Optional |
-| Gaming module | Disabled | Enabled |
-| Bluetooth | Disabled | Enabled |
-| Battery support | Disabled | Optional |
+- Theme: Catppuccin
+- Panel: Noctalia
+- Browser: Zen Browser Beta
+- Terminal: Kitty
+- Editor: Nixvim
+- File manager: Nemo
+- GPU profile: selected during installation
+- Gaming module: enabled
 
-Host-specific values are stored in `hosts/<HOST>/variables.nix`. The available theme modules are Gruvbox, Catppuccin, Dracula and Rose Pine. The panel choices are Waybar, Noctalia and Wayle. Hyprland remains the only supported desktop; these options customise the same desktop rather than selecting another DE/WM.
-
-The GPU profile is selected per host from `modules/hardware/video/`. Available profiles should be checked in that directory before changing `videoDriver`; the selected profile must match the target hardware.
+Host-specific settings are stored in `hosts/Singularity/variables.nix`. The main NixOS configuration is at the repository root in `configuration.nix`.
 
 ## Repository layout
 
