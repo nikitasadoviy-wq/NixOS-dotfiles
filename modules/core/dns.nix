@@ -83,7 +83,7 @@
     adguardhome = {
       enable = true;
       mutableSettings = true;
-      openFirewall = true;
+      openFirewall = false;
       settings = {
         http = {
           address = "127.0.0.1:3005";
@@ -101,8 +101,12 @@
           ratelimit = 1000;
           enable_dnssec = true;
           anonymize_client_ip = true;
-          bind_host = "0.0.0.0";
-          bind_port = 53;
+          bind_hosts = [ "0.0.0.0" ];
+          port = 53;
+          allowed_clients = [
+            "127.0.0.1"
+            "192.168.0.0/24"
+          ];
           upstream_dns = [ "127.0.0.1:5335" ];
           bootstrap_dns = [ "127.0.0.1:5335" ];
         };
