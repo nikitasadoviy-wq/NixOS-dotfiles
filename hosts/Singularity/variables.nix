@@ -17,7 +17,7 @@
 
   # Hardware
   hostname = "Singularity";
-  videoDriver = "nvidia"; # nvidia, amdgpu, intel, nvk
+  videoDriver = "nvidia"; # nvidia, amdgpu, intel, nvk, modesetting
   bluetoothSupport = true; # Enable Bluetooth on this laptop
   batterySupport = true; # This host is a laptop
 
