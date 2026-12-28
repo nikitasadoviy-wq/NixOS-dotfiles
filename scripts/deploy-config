@@ -14,16 +14,8 @@ if ! command -v rsync >/dev/null 2>&1; then
   RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
 fi
 
-STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
-
-# Only files required by the NixOS flake and installer belong in /etc/nixos.
-for path in flake.nix flake.lock install.sh hosts modules overlays pkgs dev-shells; do
-  [[ -e "$SOURCE/$path" ]] && cp -a "$SOURCE/$path" "$STAGE/"
-done
-
 mkdir -p "$TARGET"
+# Deploy the complete rice, including .git. Keep machine-generated hardware config.
 "${RSYNC[@]}" -a --delete \
-  --exclude='/configuration.nix' \
   --exclude='/hardware-configuration.nix' \
-  "$STAGE/" "$TARGET/"
+  "$SOURCE/" "$TARGET/"
