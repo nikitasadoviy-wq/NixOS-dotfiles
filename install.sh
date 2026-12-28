@@ -1,36 +1,32 @@
 #!/usr/bin/env bash
-set -o pipefail
+set -Eeuo pipefail
 
-# Resolve the repository location before changing directories.
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 
-# This installer configures an already-installed NixOS system; it does not partition disks or install from a live ISO.
-if [ -d "/iso" ] || [ "$(findmnt -o FSTYPE -n /)" = "tmpfs" ]; then
-  echo "This rice installer runs from an installed NixOS system, not the live ISO." >&2
+# This installer configures an installed NixOS system; it does not install from a live ISO.
+if [[ -d /iso ]] || [[ "$(findmnt -o FSTYPE -n / 2>/dev/null || true)" == "tmpfs" ]]; then
+  echo "This installer must be run from an installed NixOS system, not the live ISO." >&2
   exit 1
 fi
 
-# Deploy the rice to /etc/nixos, then continue the installer as root.
 if [[ $EUID -eq 0 && "${NIXOS_DOTFILES_ROOT:-0}" != "1" ]]; then
-  echo "Run this script as a regular user, without sudo. Exiting..."
+  echo "Run this script as a regular user, without sudo." >&2
   exit 1
 fi
 
-# Check if using NixOS. If not using NixOS, script will exit.
-if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
-  echo "This installation script only works on NixOS! Download an iso at https://nixos.org/download/"
-  echo "Boot into an installed NixOS system before running this installer."
+if ! grep -qi nixos /etc/os-release; then
+  echo "This installer only works on NixOS. Install NixOS first." >&2
   exit 1
 fi
 
-# Deploy the rice itself to /etc/nixos; the source checkout remains outside the system config.
-INSTALL_USER="${SUDO_USER:-${USER}}"
+INSTALL_USER="${SUDO_USER:-${USER:-}}"
 USER_HOME="$(getent passwd "$INSTALL_USER" | cut -d: -f6)"
-if [[ -z "$USER_HOME" ]]; then
-  echo "Cannot determine home directory for $INSTALL_USER." >&2
+if [[ -z "$INSTALL_USER" || -z "$USER_HOME" ]]; then
+  echo "Cannot determine the installing user's account and home directory." >&2
   exit 1
 fi
 
+# Deploy only the rice itself; do not copy the repository metadata.
 if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
   sudo mkdir -p /etc/nixos
   sudo bash "$SCRIPT_DIR/scripts/deploy-config" "$SCRIPT_DIR" /etc/nixos
@@ -43,47 +39,64 @@ fi
 
 cd /etc/nixos
 
-# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
-BLUE='\033[0;34m'
 YELLOW='\033[0;33m'
-NC='\033[0m' # No Color
-
-success() {
-  echo -e "${GREEN}╔═══════════════════════════════════════════════════════════════════════╗${NC}"
-  echo -e "${GREEN}║                                                                       ║${NC}"
-  echo -e "${GREEN}║                    NixOS Installation Successful!                     ║${NC}"
-  echo -e "${GREEN}║                                                                       ║${NC}"
-  echo -e "${GREEN}║       Please reboot your system for the changes to take effect.       ║${NC}"
-  echo -e "${GREEN}║                                                                       ║${NC}"
-  echo -e "${GREEN}╚═══════════════════════════════════════════════════════════════════════╝${NC}"
-}
+NC='\033[0m'
 
 info() {
-  echo -e "\n${GREEN}$1${NC}"
+  printf '\n%b%s%b\n' "$GREEN" "$1" "$NC"
 }
 
 warn() {
-  echo -e "${YELLOW}$1${NC}"
+  printf '%b%s%b\n' "$YELLOW" "$1" "$NC" >&2
 }
 
 error() {
-  echo -e "${RED}Error: $1${NC}" >&2
+  printf '%bError: %s%b\n' "$RED" "$1" "$NC" >&2
 }
 
-currentUser=$(logname)
+success() {
+  printf '%b\n' "╔═══════════════════════════════════════════════════════════════════════╗"
+  printf '%b\n' "║                    NixOS configuration installed                     ║"
+  printf '%b\n' "║          Reboot the system to start the new configuration.           ║"
+  printf '%b\n' "╚═══════════════════════════════════════════════════════════════════════╝"
+}
+
+currentUser="${SUDO_USER:-$(logname 2>/dev/null || true)}"
+if [[ -z "$currentUser" ]]; then
+  error "Cannot determine the original user. Run the installer from a regular user account."
+  exit 1
+fi
+
+user_home="$(getent passwd "$currentUser" | cut -d: -f6)"
+user_group="$(id -gn "$currentUser")"
+if [[ -z "$user_home" ]]; then
+  error "Cannot determine the home directory for $currentUser."
+  exit 1
+fi
 
 setup_github_ssh() {
-  local user_home ssh_dir key_path pub_path choice comment
-  user_home="$(getent passwd "$currentUser" | cut -d: -f6)"
+  local openssh_path ssh_keygen ssh_bin ssh_dir key_path pub_path choice comment
+  local overwrite alternative key_type private_public public_key config_key_path
+  local user_config config_dir config_tmp ssh_test
+
+  info "GitHub SSH authentication (RSA 4096)"
+
+  if ! openssh_path="$(nix --extra-experimental-features 'nix-command flakes' build --no-link --print-out-paths nixpkgs#openssh)"; then
+    error "Could not obtain OpenSSH tools from Nix."
+    return 1
+  fi
+  ssh_keygen="$openssh_path/bin/ssh-keygen"
+  ssh_bin="$openssh_path/bin/ssh"
+
   ssh_dir="$user_home/.ssh"
   key_path="$ssh_dir/id_rsa"
   pub_path="$key_path.pub"
+  install -d -m 0700 -o "$currentUser" -g "$user_group" "$ssh_dir"
 
-  info "GitHub SSH authentication (RSA 4096)"
   echo "1) Use an existing RSA key"
-  echo "2) Generate a new RSA 4096 key"
+  echo "2) Generate a new RSA 4096-bit key"
   while true; do
     read -r -p "Choose key setup [1/2, default 2]: " choice
     choice="${choice:-2}"
@@ -91,7 +104,13 @@ setup_github_ssh() {
       1)
         read -r -p "Path to existing private RSA key [$key_path]: " key_path
         key_path="${key_path:-$ssh_dir/id_rsa}"
-        [[ "$key_path" = /* ]] || key_path="$user_home/$key_path"
+        if [[ "$key_path" == "~/"* ]]; then
+          key_path="$user_home/${key_path#~/}"
+        elif [[ "$key_path" == "~" ]]; then
+          key_path="$user_home"
+        elif [[ "$key_path" != /* ]]; then
+          key_path="$user_home/$key_path"
+        fi
         pub_path="$key_path.pub"
         if [[ ! -f "$key_path" || ! -f "$pub_path" ]]; then
           error "Both the private key and its .pub file must exist."
@@ -100,83 +119,125 @@ setup_github_ssh() {
         break
         ;;
       2)
-        install -d -m 0700 -o "$currentUser" -g "$(id -gn "$currentUser")" "$ssh_dir"
         if [[ -e "$key_path" || -e "$pub_path" ]]; then
-          read -r -p "$key_path already exists. Overwrite? (y/N): " overwrite
-          if [[ ! "$overwrite" =~ ^[yY]$ ]]; then
+          read -r -p "$key_path already exists. Overwrite it? (y/N): " overwrite
+          if [[ "$overwrite" =~ ^[yY]$ ]]; then
+            rm -f -- "$key_path" "$pub_path"
+          else
             key_path="$ssh_dir/github_rsa"
             pub_path="$key_path.pub"
+            if [[ -e "$key_path" || -e "$pub_path" ]]; then
+              read -r -p "Alternative private key path [$key_path]: " alternative
+              key_path="${alternative:-$key_path}"
+              if [[ "$key_path" == "~/"* ]]; then
+                key_path="$user_home/${key_path#~/}"
+              elif [[ "$key_path" != /* ]]; then
+                key_path="$user_home/$key_path"
+              fi
+              pub_path="$key_path.pub"
+            fi
           fi
         fi
+        if [[ -e "$key_path" || -e "$pub_path" ]]; then
+          error "The selected key path already exists; choose another path."
+          return 1
+        fi
+        install -d -m 0700 -o "$currentUser" -g "$user_group" "$(dirname -- "$key_path")"
         comment="$currentUser@$(hostname)"
         echo "ssh-keygen will ask for an optional passphrase."
-        if ! sudo -u "$currentUser" ssh-keygen -t rsa -b 4096 -C "$comment" -f "$key_path"; then
+        if ! sudo -u "$currentUser" "$ssh_keygen" -t rsa -b 4096 -C "$comment" -f "$key_path"; then
           error "RSA key generation failed."
           return 1
         fi
         pub_path="$key_path.pub"
         break
         ;;
-      *) error "Choose 1 or 2." ;;
+      *)
+        error "Choose 1 or 2."
+        ;;
     esac
   done
 
   if [[ ! -f "$key_path" || ! -f "$pub_path" ]]; then
-    error "SSH key pair was not found."
+    error "The selected SSH key pair was not found."
     return 1
   fi
 
-  if ! ssh-keygen -lf "$pub_path" 2>/dev/null | grep -q '(RSA)'; then
+  if ! key_type="$("$ssh_keygen" -lf "$pub_path" 2>/dev/null)"; then
+    error "The public key is invalid."
+    return 1
+  fi
+  if [[ "$key_type" != *"(RSA)"* ]]; then
     error "The selected public key is not an RSA key."
     return 1
   fi
 
-  chown "$currentUser:$(id -gn "$currentUser")" "$key_path" "$pub_path"
+  # Verify that an existing private key matches its public key.
+  if [[ "$choice" == "1" ]]; then
+    if ! private_public="$(sudo -u "$currentUser" "$ssh_keygen" -y -f "$key_path" | awk '{print $1 " " $2}')"; then
+      error "Could not read the private key or its passphrase was incorrect."
+      return 1
+    fi
+    public_key="$(awk '{print $1 " " $2}' "$pub_path")"
+    if [[ "$private_public" != "$public_key" ]]; then
+      error "The private key does not match its .pub file."
+      return 1
+    fi
+  fi
+
+  chown "$currentUser:$user_group" "$key_path" "$pub_path"
   chmod 0600 "$key_path"
   chmod 0644 "$pub_path"
+
+  # Store the selected key path in the user's SSH config, preserving existing settings.
+  config_dir="$ssh_dir/config.d"
+  user_config="$ssh_dir/config"
+  install -d -m 0700 -o "$currentUser" -g "$user_group" "$config_dir"
+  config_key_path="${key_path//\\/\\\\}"
+  config_key_path="${config_key_path//\"/\\\"}"
+  printf 'Host github.com\n  IdentityFile "%s"\n  IdentitiesOnly yes\n  AddKeysToAgent yes\n' "$config_key_path" \
+    > "$config_dir/10-github.conf"
+
+  config_tmp="$(mktemp)"
+  {
+    printf 'Include ~/.ssh/config.d/*.conf\n'
+    if [[ -f "$user_config" ]]; then
+      awk '$0 != "Include ~/.ssh/config.d/*.conf" { print }' "$user_config"
+    fi
+  } > "$config_tmp"
+  install -m 0600 -o "$currentUser" -g "$user_group" "$config_tmp" "$user_config"
+  rm -f "$config_tmp"
+  chown "$currentUser:$user_group" "$config_dir/10-github.conf"
+  chmod 0600 "$config_dir/10-github.conf"
+
   info "Add this public key to GitHub: Settings → SSH and GPG keys → New SSH key"
   cat "$pub_path"
   echo
-  read -r -p "Press Enter after adding the public key to GitHub..."
-  local ssh_test
-  ssh_test="$(sudo -u "$currentUser" ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -T git@github.com 2>&1 || true)"
+  read -r -p "Press Enter after adding the public key to GitHub..." _
+
+  ssh_test="$(sudo -u "$currentUser" "$ssh_bin" -o StrictHostKeyChecking=accept-new -i "$key_path" -o IdentitiesOnly=yes -T git@github.com 2>&1 || true)"
   if grep -q "successfully authenticated" <<<"$ssh_test"; then
     info "GitHub SSH authentication is working."
   else
-    warn "GitHub SSH authentication was not confirmed. Check that the public key was added to the correct GitHub account."
+    warn "GitHub SSH authentication was not confirmed. Check that the public key was added to the correct account."
     printf '%s\n' "$ssh_test"
   fi
 }
 
-# Install the game wallpaper collection into the user's Pictures directory.
-user_home=$(getent passwd "$currentUser" | cut -d: -f6)
-wallpaper_source="/etc/nixos/modules/themes/wallpapers/games"
-if [[ -n "$user_home" && -d "$wallpaper_source" ]]; then
-  wallpaper_destination="$user_home/Pictures/Wallpapers/Games"
-  install -d -o "$currentUser" -g "$(id -gn "$currentUser")" "$wallpaper_destination"
-  cp -a "$wallpaper_source/." "$wallpaper_destination/"
-  chown -R "$currentUser:$(id -gn "$currentUser")" "$user_home/Pictures/Wallpapers"
-  info "Game wallpapers copied to $wallpaper_destination"
-else
-  warn "Could not locate the user's home directory or the game wallpaper collection; skipping wallpaper copy."
-fi
-
 choose_drivers() {
-  local host="$1"
   local driver_file driver_name driver_choice selected_driver
   local -a available_drivers=()
 
-  # Discover drivers from the module/profile directory structure.
   for driver_file in ./modules/hardware/video/*.nix; do
-    [ -f "$driver_file" ] || continue
+    [[ -f "$driver_file" ]] || continue
     driver_name="$(basename "$driver_file" .nix)"
-    if [ -f "./modules/hardware/video/profiles/$driver_name/variables.nix" ]; then
+    if [[ -f "./modules/hardware/video/profiles/$driver_name/variables.nix" ]]; then
       available_drivers+=("$driver_name")
     fi
   done
 
-  if [ "${#available_drivers[@]}" -eq 0 ]; then
-    error "No complete GPU driver profiles found."
+  if [[ ${#available_drivers[@]} -eq 0 ]]; then
+    error "No complete GPU driver profiles were found."
     return 1
   fi
 
@@ -184,54 +245,50 @@ choose_drivers() {
   for i in "${!available_drivers[@]}"; do
     printf '  %d) %s\n' "$((i + 1))" "${available_drivers[$i]}"
   done
-  echo "Each driver uses its settings from modules/hardware/video/profiles/<driver>/variables.nix."
 
   while true; do
     read -r -p "Enter choice (1-${#available_drivers[@]}): " driver_choice
     if [[ "$driver_choice" =~ ^[0-9]+$ ]] &&
-      [ "$driver_choice" -ge 1 ] &&
-      [ "$driver_choice" -le "${#available_drivers[@]}" ]; then
+      (( driver_choice >= 1 && driver_choice <= ${#available_drivers[@]} )); then
       selected_driver="${available_drivers[$((driver_choice - 1))]}"
       break
     fi
-    error "Invalid choice. Select a number from 1 to ${#available_drivers[@]}."
+    error "Invalid choice."
   done
 
-  if ! grep -qE '^[[:space:]]*videoDriver[[:space:]]*=' "./hosts/$host/variables.nix"; then
-    error "videoDriver is missing from ./hosts/$host/variables.nix."
+  if ! grep -qE '^[[:space:]]*videoDriver[[:space:]]*=' "./hosts/Singularity/variables.nix"; then
+    error "videoDriver is missing from hosts/Singularity/variables.nix."
     return 1
   fi
 
-  sed -i -E "s|^[[:space:]]*videoDriver[[:space:]]*=.*;|  videoDriver = \"$selected_driver\"; # nvidia, amdgpu, intel, nvk|" "./hosts/$host/variables.nix"
+  sed -i -E "s|^[[:space:]]*videoDriver[[:space:]]*=.*;|  videoDriver = \"$selected_driver\"; # nvidia, amdgpu, intel, nvk|" "./hosts/Singularity/variables.nix"
   info "Selected GPU profile: $selected_driver"
-  info "Driver settings: modules/hardware/video/profiles/$selected_driver/variables.nix"
 }
-open_variables() {
-  local selected_host="$1"
 
-  # Find available editor and open
-  for editor in "${EDITOR}" nano vim vi; do
-    if command -v "$editor" &>/dev/null; then
-      $editor "./hosts/$selected_host/variables.nix"
-      break
+open_variables() {
+  local editor
+  for editor in "${EDITOR:-}" nano vim vi; do
+    [[ -n "$editor" ]] || continue
+    if command -v "$editor" >/dev/null 2>&1; then
+      "$editor" "./hosts/Singularity/variables.nix"
+      return 0
     fi
   done
+  warn "No supported terminal editor was found; edit hosts/Singularity/variables.nix manually if needed."
 }
 
 selected_host="Singularity"
-
 info "Using host: $selected_host"
 
-choose_drivers "$selected_host" || exit 1
+choose_drivers || exit 1
 
 sed -i -e "s/username = .*;/username = \"$currentUser\";/" "./hosts/$selected_host/variables.nix"
 
-read -p "Edit variables.nix for host: $selected_host? (Y/n): " edit_vars
+read -r -p "Edit variables.nix for host: $selected_host? (Y/n): " edit_vars
 if [[ ! "$edit_vars" =~ ^[nN]$ ]]; then
-  open_variables "$selected_host"
+  open_variables
 fi
 
-# Always detect hardware on this machine. Do not copy a possibly stale file from /etc/nixos.
 info "Generating hardware configuration for host '$selected_host'..."
 hardware_tmp="$(mktemp)"
 if ! sudo nixos-generate-config --show-hardware-config | sudo tee "$hardware_tmp" >/dev/null; then
@@ -239,18 +296,12 @@ if ! sudo nixos-generate-config --show-hardware-config | sudo tee "$hardware_tmp
   error "Failed to generate hardware configuration for this machine."
   exit 1
 fi
-sudo chown "$currentUser:$(id -gn "$currentUser")" "$hardware_tmp"
-mv "$hardware_tmp" "./hardware-configuration.nix" || {
-  error "Failed to install generated hardware configuration."
-  exit 1
-}
-
-chown -R "$currentUser:$(id -gn "$currentUser")" /etc/nixos
+sudo chown "$currentUser:$user_group" "$hardware_tmp"
+mv "$hardware_tmp" "./hardware-configuration.nix"
+chown -R "$currentUser:$user_group" /etc/nixos
 
 info "Building NixOS configuration for host: $selected_host"
-sudo nixos-rebuild boot --flake "/etc/nixos#$selected_host"
-
-if [ $? -eq 0 ]; then
+if sudo nixos-rebuild boot --flake "/etc/nixos#$selected_host"; then
   echo
   setup_github_ssh || warn "GitHub SSH setup was skipped or failed; you can configure it later."
   echo
