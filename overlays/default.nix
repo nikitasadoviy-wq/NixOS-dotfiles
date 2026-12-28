@@ -1,7 +1,4 @@
 { host, inputs, ... }:
-let
-  inherit (import ../hosts/${host}/variables.nix) sddmTheme;
-in
 {
   # Overlay custom derivations into nixpkgs so you can use pkgs.<name>
   additions =
@@ -13,7 +10,6 @@ in
 
   # https://wiki.nixos.org/wiki/Overlays
   modifications = final: prev: {
-    nur = inputs.nur.overlays.default;
     stable = import inputs.nixpkgs-unstable {
       system = final.stdenv.hostPlatform.system;
       config.allowUnfree = true;
