@@ -10,7 +10,7 @@ if [ -d "/iso" ] || [ "$(findmnt -o FSTYPE -n /)" = "tmpfs" ]; then
   exit 1
 fi
 
-# The normal installer stages the repository in a root-owned, persistent location.
+# Deploy the rice to /etc/nixos, then continue the installer as root.
 if [[ $EUID -eq 0 && "${NIXOS_DOTFILES_ROOT:-0}" != "1" ]]; then
   echo "Run this script as a regular user, without sudo. Exiting..."
   exit 1
@@ -24,7 +24,7 @@ if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
 fi
 
 # Deploy the rice itself to /etc/nixos; the source checkout remains outside the system config.
-INSTALL_USER="\${SUDO_USER:-\${USER}}"
+INSTALL_USER="${SUDO_USER:-${USER}}"
 USER_HOME="$(getent passwd "$INSTALL_USER" | cut -d: -f6)"
 if [[ -z "$USER_HOME" ]]; then
   echo "Cannot determine home directory for $INSTALL_USER." >&2
@@ -75,7 +75,7 @@ error() {
 currentUser=$(logname)
 
 setup_github_ssh() {
-  local user_home ssh_dir key_path pub_path choice passphrase comment
+  local user_home ssh_dir key_path pub_path choice comment
   user_home="$(getent passwd "$currentUser" | cut -d: -f6)"
   ssh_dir="$user_home/.ssh"
   key_path="$ssh_dir/id_rsa"
@@ -86,11 +86,11 @@ setup_github_ssh() {
   echo "2) Generate a new RSA 4096 key"
   while true; do
     read -r -p "Choose key setup [1/2, default 2]: " choice
-    choice="\${choice:-2}"
+    choice="${choice:-2}"
     case "$choice" in
       1)
         read -r -p "Path to existing private RSA key [$key_path]: " key_path
-        key_path="\${key_path:-$ssh_dir/id_rsa}"
+        key_path="${key_path:-$ssh_dir/id_rsa}"
         [[ "$key_path" = /* ]] || key_path="$user_home/$key_path"
         pub_path="$key_path.pub"
         if [[ ! -f "$key_path" || ! -f "$pub_path" ]]; then
@@ -126,7 +126,7 @@ setup_github_ssh() {
     return 1
   fi
 
-  if ! ssh-keygen -lf "$pub_path" 2>/dev/null | grep -q ' RSA '; then
+  if ! ssh-keygen -lf "$pub_path" 2>/dev/null | grep -q '(RSA)'; then
     error "The selected public key is not an RSA key."
     return 1
   fi
