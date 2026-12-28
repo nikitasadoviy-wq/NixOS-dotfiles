@@ -4,7 +4,7 @@ let
 in
 {
   imports = [
-    ./hardware-configuration.nix
+    ../../hardware-configuration.nix
     ./host-packages.nix
 
     # Core Modules (Don't change unless you know what you're doing)
@@ -40,6 +40,7 @@ in
     ../../modules/programs/terminal/kitty # Kitty is the only supported terminal
     ../../modules/programs/editor/${vars.editor} # Set editor defined in variables.nix
     ../../modules/programs/file-manager/${vars.fileManager} # Graphical file manager
+    ../../modules/programs/cli/git.nix
     ../../modules/programs/cli/tmux
     ../../modules/programs/cli/direnv
     ../../modules/programs/cli/lazygit
