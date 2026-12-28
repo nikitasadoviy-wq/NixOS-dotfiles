@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SOURCE="$(cd -- "\${1:?Usage: deploy-config SOURCE TARGET}" && pwd -P)"
-TARGET="\${2:?Usage: deploy-config SOURCE TARGET}"
+SOURCE="$(cd -- "${1:?Usage: deploy-config SOURCE TARGET}" && pwd -P)"
+TARGET="${2:?Usage: deploy-config SOURCE TARGET}"
 
 [[ -f "$SOURCE/flake.nix" && -f "$SOURCE/flake.lock" && -f "$SOURCE/configuration.nix" ]] || {
   echo "Source must contain flake.nix, flake.lock and configuration.nix." >&2
@@ -23,7 +23,7 @@ for path in flake.nix flake.lock configuration.nix install.sh hosts modules over
 done
 
 mkdir -p "$TARGET"
-"\${RSYNC[@]}" -a --delete \
+"${RSYNC[@]}" -a --delete \
   --exclude='/.git' \
   --exclude='/hardware-configuration.nix' \
   "$STAGE/" "$TARGET/"
