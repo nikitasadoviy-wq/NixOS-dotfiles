@@ -43,8 +43,7 @@ fi
 
 if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
   [[ ! -L /etc/nixos ]] || sudo rm /etc/nixos
-  sudo mkdir -p /etc/nixos
-  sudo tar -C "$RICE_SOURCE" --exclude='./.git' -cf - . | sudo tar -C /etc/nixos -xf -
+  sudo bash "$RICE_SOURCE/scripts/deploy-config" "$RICE_SOURCE" /etc/nixos
 fi
 
 if [[ $EUID -ne 0 ]]; then
