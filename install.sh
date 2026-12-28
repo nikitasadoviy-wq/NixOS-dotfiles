@@ -4,10 +4,10 @@ set -o pipefail
 # Resolve the repository location before changing directories.
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 
-# If in the live environment, start the live installer from this repository.
+# This installer configures an already-installed NixOS system; it does not partition disks or install from a live ISO.
 if [ -d "/iso" ] || [ "$(findmnt -o FSTYPE -n /)" = "tmpfs" ]; then
-  sudo bash "$SCRIPT_DIR/live-install.sh"
-  exit 0
+  echo "This rice installer runs from an installed NixOS system, not the live ISO." >&2
+  exit 1
 fi
 
 # The normal installer stages the repository in a root-owned, persistent location.
@@ -73,6 +73,70 @@ error() {
 }
 
 currentUser=$(logname)
+
+setup_github_ssh() {
+  local user_home ssh_dir key_path pub_path choice passphrase comment
+  user_home="$(getent passwd "$currentUser" | cut -d: -f6)"
+  ssh_dir="$user_home/.ssh"
+  key_path="$ssh_dir/id_rsa"
+  pub_path="$key_path.pub"
+
+  info "GitHub SSH authentication (RSA 4096)"
+  echo "1) Use an existing RSA key"
+  echo "2) Generate a new RSA 4096 key"
+  while true; do
+    read -r -p "Choose key setup [1/2, default 2]: " choice
+    choice="\${choice:-2}"
+    case "$choice" in
+      1)
+        read -r -p "Path to existing private RSA key [$key_path]: " key_path
+        key_path="\${key_path:-$ssh_dir/id_rsa}"
+        [[ "$key_path" = /* ]] || key_path="$user_home/$key_path"
+        pub_path="$key_path.pub"
+        if [[ ! -f "$key_path" || ! -f "$pub_path" ]]; then
+          error "Both the private key and its .pub file must exist."
+          continue
+        fi
+        break
+        ;;
+      2)
+        install -d -m 0700 -o "$currentUser" -g "$(id -gn "$currentUser")" "$ssh_dir"
+        if [[ -e "$key_path" || -e "$pub_path" ]]; then
+          read -r -p "$key_path already exists. Overwrite? (y/N): " overwrite
+          if [[ ! "$overwrite" =~ ^[yY]$ ]]; then
+            key_path="$ssh_dir/github_rsa"
+            pub_path="$key_path.pub"
+          fi
+        fi
+        comment="$currentUser@$(hostname)"
+        echo "ssh-keygen will ask for an optional passphrase."
+        if ! sudo -u "$currentUser" ssh-keygen -t rsa -b 4096 -C "$comment" -f "$key_path"; then
+          error "RSA key generation failed."
+          return 1
+        fi
+        pub_path="$key_path.pub"
+        break
+        ;;
+      *) error "Choose 1 or 2." ;;
+    esac
+  done
+
+  if [[ ! -f "$key_path" || ! -f "$pub_path" ]]; then
+    error "SSH key pair was not found."
+    return 1
+  fi
+
+  chown "$currentUser:$(id -gn "$currentUser")" "$key_path" "$pub_path"
+  chmod 0600 "$key_path"
+  chmod 0644 "$pub_path"
+  info "Add this public key to GitHub: Settings → SSH and GPG keys → New SSH key"
+  cat "$pub_path"
+  echo
+  read -r -p "Press Enter after adding the public key to GitHub..."
+  if ! sudo -u "$currentUser" ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -T git@github.com; then
+    warn "GitHub SSH authentication did not complete successfully. Check that the public key was added to the correct GitHub account."
+  fi
+}
 
 # Install the game wallpaper collection into the user's Pictures directory.
 user_home=$(getent passwd "$currentUser" | cut -d: -f6)
@@ -177,6 +241,8 @@ info "Building NixOS configuration for host: $selected_host"
 sudo nixos-rebuild boot --flake "/etc/nixos#$selected_host"
 
 if [ $? -eq 0 ]; then
+  echo
+  setup_github_ssh || warn "GitHub SSH setup was skipped or failed; you can configure it later."
   echo
   info "Set a local password for $currentUser"
   if ! passwd "$currentUser"; then
