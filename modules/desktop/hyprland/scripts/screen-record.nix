@@ -2,8 +2,8 @@
 pkgs.writeShellScriptBin "screen-record" ''
   set -euo pipefail
 
-  XDG_VIDEOS_DIR="${XDG_VIDEOS_DIR:-$HOME/Videos}"
-  DIR="${XDG_VIDEOS_DIR}/screen-record"
+  XDG_VIDEOS_DIR="''${XDG_VIDEOS_DIR:-$HOME/Videos}"
+  DIR="''${XDG_VIDEOS_DIR}/screen-record"
   mkdir -p "$DIR"
 
   print_error() {
