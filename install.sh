@@ -146,8 +146,6 @@ open_variables() {
 
 selected_host="Singularity"
 
-selected_host="Singularity"
-
 info "Using host: $selected_host"
 
 choose_drivers "$selected_host" || exit 1
