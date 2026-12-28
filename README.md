@@ -41,7 +41,7 @@ This repository is a personal fork of [Sly-Harvey/NixOS](https://github.com/Sly-
 - **nix-ld** with a curated set of common runtime libraries for running many prebuilt Linux binaries outside the Nix store.
 - Optional gaming stack: Steam, Proton-GE, ProtonUp-Qt, Lutris, Heroic, Cordial, Ryubing, Wine and Gamescope, plus MangoHud.
 - Development shell templates in `dev-shells/`.
-- Interactive installation scripts for an existing NixOS installation and the NixOS live environment.
+- An interactive installer for an already-installed NixOS system.
 - GitHub Actions checks for Nix and shell syntax, flake metadata and host evaluation.
 
 ## Desktop and host profile
@@ -79,8 +79,7 @@ Host-specific settings are stored in `hosts/Singularity/variables.nix`. The main
 ├── pkgs/                 # Local package definitions
 ├── flake.nix
 ├── flake.lock
-├── install.sh
-└── live-install.sh
+└── install.sh
 ```
 
 ## Before installing
@@ -108,21 +107,8 @@ cd NixOS-dotfiles
 ./install.sh
 ```
 
-The installer deploys only the NixOS rice into `/etc/nixos`; the source checkout is not copied there. `configuration.nix` and the flake live at the root of `/etc/nixos`, while the machine-generated `hardware-configuration.nix` is kept at that same root. The project currently ships one host profile: `Singularity`.
+The installer deploys only the NixOS rice into `/etc/nixos`; the source checkout is not copied there. `configuration.nix` and the flake live at the root of `/etc/nixos`, while the machine-generated `hardware-configuration.nix` is kept at that same root. The project currently ships one host profile: `Singularity`. After the rebuild, the installer offers to use an existing RSA SSH key or generate a new RSA 4096-bit key for GitHub.
 
-### From the NixOS live ISO
-
-Boot the official NixOS live ISO, connect to the network, obtain the repository and run:
-
-```bash
-git clone https://github.com/nikitasadoviy-wq/NixOS-dotfiles.git
-cd NixOS-dotfiles
-sudo ./install.sh
-```
-
-When launched in the live environment, `install.sh` hands off to `live-install.sh`. The live installer uses the single `Singularity` profile, guides you through user, GPU and disk/filesystem setup, then generates hardware configuration from the mounted target system.
-
-> **Data-loss warning:** the live installer partitions and formats the devices and partitions selected during setup. Manual partitioning may also format a selected home partition. Verify every disk and partition carefully and keep a backup.
 
 ## Evaluate and build a host
 
