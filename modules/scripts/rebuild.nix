@@ -7,10 +7,5 @@ pkgs.writeShellScriptBin "rebuild" ''
     exit 1
   fi
 
-  if ! command -v rice-sync >/dev/null 2>&1; then
-    echo "rice-sync is not installed. Run the rice installer again."
-    exit 1
-  fi
-
-  sudo rice-sync --sync --host "${host}"
+  sudo nixos-rebuild switch --flake "/etc/nixos#${host}"
 ''
