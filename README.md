@@ -107,7 +107,7 @@ cd NixOS-dotfiles
 ./install.sh
 ```
 
-The installer deploys only the NixOS rice into `/etc/nixos`; the source checkout is not copied there. `configuration.nix` and the flake live at the root of `/etc/nixos`, while the machine-generated `hardware-configuration.nix` is kept at that same root. The project currently ships one host profile: `Singularity`, with greetd and tuigreet as the login manager. After the rebuild, the installer offers to use an existing RSA SSH key or generate a new RSA 4096-bit key for GitHub.
+The installer deploys only the NixOS rice into `/etc/nixos`; the source checkout is not copied there. `configuration.nix` and the flake live at the root of `/etc/nixos`, while the machine-generated `hardware-configuration.nix` is kept at that same root. The project currently ships one host profile: `Singularity`, with SDDM on Wayland and the SDDM Astronaut `jake_the_dog` theme as the login manager. After the rebuild, the installer offers to use an existing RSA SSH key or generate a new RSA 4096-bit key for GitHub.
 
 
 ## Evaluate and build a host
