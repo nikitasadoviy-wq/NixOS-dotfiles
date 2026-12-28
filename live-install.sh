@@ -235,63 +235,7 @@ trap cleanup EXIT
 info "Let's configure your NixOS installation."
 
 # Host selection
-info "NixOS Configuration Host Selection"
-
-available_hosts=($(list_hosts))
-
-if [ ${#available_hosts[@]} -eq 0 ]; then
-  error "No hosts found in hosts directory"
-  exit 1
-fi
-
-echo -e "\nAvailable hosts:"
-for i in "${!available_hosts[@]}"; do
-  echo "  $((i + 1))) ${available_hosts[$i]}"
-done
-echo "  n) Create new host"
-
-while true; do
-  read -p "Select host to use [Default: 1]: " host_choice
-  host_choice=${host_choice:-1}
-
-  if [[ "$host_choice" == "n" ]] || [[ "$host_choice" == "N" ]]; then
-    # Create new host
-    read -p "Enter name for new host: " new_host_name
-
-    # Validate host name (alphanumeric, hyphens, and underscores only)
-    if [[ ! "$new_host_name" =~ ^[a-zA-Z0-9_-]+$ ]]; then
-      error "Invalid host name. Use only letters, numbers, hyphens, and underscores."
-      continue
-    fi
-
-    echo "Select template host:"
-    for i in "${!available_hosts[@]}"; do
-      echo "  $((i + 1))) ${available_hosts[$i]}"
-    done
-
-    read -p "Template choice [Default: 1]: " template_choice
-    template_choice=${template_choice:-1}
-
-    if [[ "$template_choice" =~ ^[0-9]+$ ]] && [ "$template_choice" -ge 1 ] && [ "$template_choice" -le ${#available_hosts[@]} ]; then
-      template_host="${available_hosts[$((template_choice - 1))]}"
-
-      if create_new_host "$new_host_name" "$template_host"; then
-        selected_host="$new_host_name"
-        add_host_to_flake "$selected_host"
-        break
-      fi
-    else
-      error "Invalid template choice"
-    fi
-
-  elif [[ "$host_choice" =~ ^[0-9]+$ ]] && [ "$host_choice" -ge 1 ] && [ "$host_choice" -le ${#available_hosts[@]} ]; then
-    selected_host="${available_hosts[$((host_choice - 1))]}"
-    break
-  else
-    error "Invalid choice. Please try again."
-  fi
-done
-
+selected_host="Singularity"
 info "Using host: $selected_host"
 
 # Username setup
@@ -934,7 +878,7 @@ echo "All filesystems mounted successfully."
 
 # Generate hardware configuration
 info "Generating hardware configuration..."
-nixos-generate-config --root /mnt --show-hardware-config >"./hosts/$selected_host/hardware-configuration.nix" || {
+nixos-generate-config --root /mnt --show-hardware-config >"./hardware-configuration.nix" || {
   error "Failed to generate hardware configuration."
   exit 1
 }
@@ -959,14 +903,7 @@ bash "$SCRIPT_DIR/scripts/deploy-config" "$SCRIPT_DIR" /mnt/etc/nixos || {
   exit 1
 }
 
-# Preserve a user-owned Git checkout for future GitHub updates.
-mkdir -p "/mnt/home/$username/rice"
-tar -C "$SCRIPT_DIR" -cf - . | tar -C "/mnt/home/$username/rice" -xf - || {
-  error "Failed to prepare the user's rice Git checkout."
-  exit 1
-}
-install -Dm755 "$SCRIPT_DIR/scripts/rice-sync" /mnt/usr/local/bin/rice-sync
-printf '%s\\n' "$selected_host" > /mnt/etc/nixos/.rice-host
+# /etc/nixos is the only installed working copy; no ~/rice or rice-sync.
 
 clear
 
@@ -996,12 +933,6 @@ else
   warn "Game wallpaper collection not found; skipping wallpaper copy."
 fi
 
-# Install rice-sync aliases in the new user's zsh configuration.
-zshrc="/mnt/home/$username/.zshrc"
-touch "$zshrc"
-grep -Fqx "alias sync='sudo rice-sync --sync'" "$zshrc" || printf "%s\\n" "alias sync='sudo rice-sync --sync'" >> "$zshrc"
-grep -Fqx "alias sync-github='sudo rice-sync --sync --github'" "$zshrc" || printf "%s\\n" "alias sync-github='sudo rice-sync --sync --github'" >> "$zshrc"
-
 # Set proper ownership of user directories
 uid=$(awk -F: -v user="$username" '$1 == user {print $3}' /mnt/etc/passwd)
 gid=$(awk -F: -v user="$username" '$1 == user {print $4}' /mnt/etc/passwd)
@@ -1012,6 +943,8 @@ fi
 if [ -z "$gid" ] || [ "$gid" -eq 0 ]; then
   gid="users"
 fi
+
+chown -R "$uid:$gid" /mnt/etc/nixos || { warn "Failed to set ownership of /etc/nixos."; }
 
 chown -R "$uid:$gid" "/mnt/home/$username" || {
   warn "Failed to set ownership of user directories."
