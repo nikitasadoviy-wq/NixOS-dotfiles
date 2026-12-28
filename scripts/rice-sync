@@ -53,16 +53,9 @@ if [[ -z "$HOST" && -r "$TARGET/.rice-host" ]]; then HOST="$(<"$TARGET/.rice-hos
 [[ "$HOST" =~ ^[A-Za-z0-9_-]+$ && -f "$SOURCE/hosts/$HOST/configuration.nix" ]] || {
   echo "Invalid or unknown host: $HOST" >&2; exit 1;
 }
-mkdir -p "$TARGET"
-# /etc/nixos is a deployed copy, never the canonical Git checkout.
-# Remove stale metadata left by older installers before invoking Nix.
-rm -rf -- "$TARGET/.git"
-RSYNC=(rsync)
-if ! command -v rsync >/dev/null 2>&1; then
-  RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
-fi
-"${RSYNC[@]}" -a --delete --exclude='/.git' --exclude='/.git/**' \
-  "$SOURCE/" "$TARGET/"
+# Deploy only the NixOS flake and its required source directories.
+# The helper preserves legacy configuration.nix and hardware-configuration.nix.
+bash "$SOURCE/scripts/deploy-config" "$SOURCE" "$TARGET"
 printf '%s\n' "$HOST" > "$TARGET/.rice-host"
 chmod 0644 "$TARGET/.rice-host"
 
