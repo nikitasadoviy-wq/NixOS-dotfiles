@@ -91,7 +91,7 @@
           system = "x86_64-linux"; # The tracked host hardware configurations target x86_64.
           modules = [
             inputs.disko.nixosModules.disko
-            ./hosts/${host}/configuration.nix
+            ./configuration.nix
           ];
           specialArgs = {
             overlays = import ./overlays { inherit inputs host; };
@@ -108,7 +108,6 @@
       templates = import ./dev-shells;
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
       nixosConfigurations = {
-        Default = mkHost "Default";
         Singularity = mkHost "Singularity";
       };
     };
