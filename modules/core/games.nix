@@ -21,6 +21,7 @@
     heroic
     protonup-qt
     ryubing
+    inputs.xylarblox.packages.${pkgs.stdenv.hostPlatform.system}.xylarblox
 
     steam-run
     wineWow64Packages.staging
