@@ -107,13 +107,15 @@
             "127.0.0.1"
             "192.168.0.0/24"
           ];
+          upstream_dns = [ "127.0.0.1:5335" ];
+          bootstrap_dns = [ "127.0.0.1:5335" ];
+        };
+        filtering = {
           protection_enabled = true;
           filtering_enabled = true;
           parental_enabled = false;
-          safesearch_enabled = false;
           safebrowsing_enabled = false;
-          upstream_dns = [ "127.0.0.1:5335" ];
-          bootstrap_dns = [ "127.0.0.1:5335" ];
+          safe_search.enabled = false;
         };
         filters = [
           {
