@@ -22,7 +22,7 @@ in
       ./modules/core/nh.nix
       ./modules/core/packages.nix
       ./modules/core/printing.nix
-      ./modules/core/greetd.nix
+      ./modules/core/sddm.nix
       ./modules/core/security.nix
       ./modules/core/services.nix
       ./modules/core/system.nix
