@@ -16,7 +16,7 @@ in
     ./core/nh.nix
     ./core/packages.nix
     ./core/printing.nix
-    ./core/greetd.nix
+    ./core/sddm.nix
     ./core/security.nix
     ./core/services.nix
     ./core/syncthing.nix
