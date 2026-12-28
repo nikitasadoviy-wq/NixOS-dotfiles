@@ -16,8 +16,6 @@
       insteadOf = https://github.com/
   '';
 
-  programs.ssh.startAgent = true;
-
   environment.etc."ssh/ssh_config.d/10-github.conf".text = ''
     Host github.com
       HostName github.com
