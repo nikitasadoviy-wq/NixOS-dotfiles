@@ -261,7 +261,7 @@ choose_drivers() {
     return 1
   fi
 
-  sed -i -E "s|^[[:space:]]*videoDriver[[:space:]]*=.*;|  videoDriver = \"$selected_driver\"; # nvidia, amdgpu, intel, nvk|" "./hosts/Singularity/variables.nix"
+  sed -i -E "s|^[[:space:]]*videoDriver[[:space:]]*=.*;|  videoDriver = \"$selected_driver\"; # nvidia, amdgpu, intel, nvk, modesetting|" "./hosts/Singularity/variables.nix"
   info "Selected GPU profile: $selected_driver"
 }
 
