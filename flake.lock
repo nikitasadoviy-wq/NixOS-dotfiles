@@ -186,6 +186,24 @@
         "type": "github"
       }
     },
+    "flake-utils": {
+      "inputs": {
+        "systems": "systems_3"
+      },
+      "locked": {
+        "lastModified": 1791914995,
+        "narHash": "sha256-Zf/xfQEAasnwnmEfHqW/4hjDE/s44yn2hD4RuVIZRjA=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "b7a79d3fea1e214f6d668d521cecec0c01e26544",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -481,6 +499,7 @@
         "spicetify-nix": "spicetify-nix",
         "thunderbird-catppuccin": "thunderbird-catppuccin",
         "xmcl": "xmcl",
+        "xylarblox": "xylarblox",
         "zen-browser": "zen-browser"
       }
     },
@@ -537,6 +556,21 @@
         "type": "github"
       }
     },
+    "systems_3": {
+      "locked": {
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
     "thunderbird-catppuccin": {
       "flake": false,
       "locked": {
@@ -570,6 +604,27 @@
       "original": {
         "owner": "x45iq",
         "repo": "xmcl-nix",
+        "type": "github"
+      }
+    },
+    "xylarblox": {
+      "inputs": {
+        "flake-utils": "flake-utils",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798486203,
+        "narHash": "sha256-eI0JbUhsIb6Vt3Sv8rAiZ4xCjsMgV7iIP519DChf51k=",
+        "owner": "XylarBloxHQ",
+        "repo": "XylarBlox",
+        "rev": "43308b10dd22ca7af717268aa2f965d39e362f5f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "XylarBloxHQ",
+        "repo": "XylarBlox",
         "type": "github"
       }
     },
