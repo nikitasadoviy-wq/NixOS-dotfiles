@@ -32,7 +32,7 @@
   virtualisation = {
     virtualbox.host = {
       enable = false;
-      enableExtensionPack = true;
+      enableExtensionPack = false;
     };
 
     # Only enable either docker or podman -- Not both
