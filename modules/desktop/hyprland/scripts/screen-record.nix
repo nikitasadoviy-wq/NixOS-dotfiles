@@ -24,7 +24,7 @@ EOF
     exit 0
   fi
 
-  case "${1:-}" in
+  case "''${1:-}" in
     a) REGION="$(${pkgs.slurp}/bin/slurp)" ;;
     m) REGION="$(${pkgs.slurp}/bin/slurp -o)" ;;
     *) print_error ;;
