@@ -72,8 +72,8 @@ The GPU profile is selected per host from `modules/hardware/video/`. Available p
 ├── .github/              # CI workflows and preview images
 ├── dev-shells/           # Reusable Nix development shell templates
 ├── hosts/
-│   ├── Default/          # Host variables and generated hardware config
-│   └── Singularity/      # Host variables and generated hardware config
+│   └── Singularity/      # Host variables and host-specific packages
+├── configuration.nix     # Main NixOS configuration entrypoint
 ├── modules/
 │   ├── core/             # Boot, system, users, networking and services
 │   ├── desktop/hyprland/ # Hyprland configuration and desktop programs
@@ -91,16 +91,16 @@ The GPU profile is selected per host from `modules/hardware/video/`. Available p
 
 ## Before installing
 
-The flake currently defines the `Default` and `Singularity` NixOS configurations for **x86_64-linux**. The `aarch64-linux` entry in the formatter's supported systems does not mean that an ARM NixOS host is configured.
+The flake defines one NixOS configuration, `Singularity`, for **x86_64-linux**. The `aarch64-linux` entry in the formatter's supported systems does not mean that an ARM NixOS host is configured.
 
 Before deploying this rice to a machine:
 
-1. Read `hosts/<HOST>/variables.nix` and select the correct hostname, username, locale, timezone, GPU, Bluetooth and battery settings.
+1. Review `hosts/Singularity/variables.nix` for username, hostname, locale, timezone, GPU, Bluetooth and battery settings.
 2. Generate a fresh `hardware-configuration.nix` on the target machine. Never reuse another computer's generated hardware configuration.
 3. Review the boot, disk, filesystem, encryption and installer settings. The boot module uses **Limine with UEFI**; it does not configure GRUB or systemd-boot.
 4. Understand what the installer will format or overwrite. Back up important data first.
 
-The tracked hardware configuration files are placeholders intended to be replaced by the installer or by a fresh `nixos-generate-config` run. Do not deploy a placeholder as real hardware configuration.
+The installer generates `hardware-configuration.nix` for the target machine directly in `/etc/nixos`.
 
 ## Installation
 
@@ -126,7 +126,7 @@ cd NixOS-dotfiles
 sudo ./install.sh
 ```
 
-When launched in the live environment, `install.sh` hands off to `live-install.sh`. The live installer guides you through host, user, GPU and disk/filesystem setup, then generates hardware configuration from the mounted target system.
+When launched in the live environment, `install.sh` hands off to `live-install.sh`. The live installer uses the single `Singularity` profile, guides you through user, GPU and disk/filesystem setup, then generates hardware configuration from the mounted target system.
 
 > **Data-loss warning:** the live installer partitions and formats the devices and partitions selected during setup. Manual partitioning may also format a selected home partition. Verify every disk and partition carefully and keep a backup.
 
@@ -142,13 +142,13 @@ nix eval --show-trace .#nixosConfigurations.Singularity.config.system.build.topl
 Build without activating:
 
 ```bash
-nix build .#nixosConfigurations.Default.config.system.build.toplevel
+nix build .#nixosConfigurations.Singularity.config.system.build.toplevel
 ```
 
 Switch to a host configuration:
 
 ```bash
-sudo nixos-rebuild switch --flake .#Default
+sudo nixos-rebuild switch --flake .#Singularity
 ```
 
 `/etc/nixos` is the active configuration directory after installation. There is no separate `Default` profile or `rice-sync` helper; edit the deployed NixOS configuration directly.
@@ -169,7 +169,7 @@ GRUB and systemd-boot are not the configured bootloaders in this rice. NixOS gen
 
 Gaming is enabled per host through `games = true` in `hosts/<HOST>/variables.nix`. The module currently provides Steam with Proton-GE compatibility, ProtonUp-Qt, Lutris, Heroic, Cordial, Ryubing, Wine staging, Gamescope and MangoHud. Some packages or services may require additional setup or may have hardware-specific limitations.
 
-The gaming module is optional; the `Default` profile currently has it disabled, while `Singularity` has it enabled.
+The gaming module is optional and is enabled for `Singularity` through `games = true` in its variables file.
 
 ## Development shells
 
@@ -203,7 +203,7 @@ The GitHub Actions workflow checks:
 1. Nix syntax for tracked `.nix` files.
 2. Bash syntax for shell scripts.
 3. Flake metadata and lock-file validity.
-4. Evaluation of the `Default` and `Singularity` NixOS configurations.
+4. Evaluation of the `Singularity` NixOS configuration.
 
 CI evaluates the system derivations; it does **not** perform full NixOS builds or test installation on physical hardware. Run a local build and review the resulting changes before deploying.
 
