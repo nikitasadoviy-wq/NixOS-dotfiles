@@ -39,7 +39,7 @@ This repository is a personal fork of [Sly-Harvey/NixOS](https://github.com/Sly-
 - Host-selectable themes, panels, browsers, file managers and GPU driver profiles.
 - Core system modules for networking, audio/desktop integration, fonts, printing, security, services, Flatpak and common runtime support.
 - **nix-ld** with a curated set of common runtime libraries for running many prebuilt Linux binaries outside the Nix store.
-- Optional gaming stack: Steam, Proton-GE, ProtonUp-Qt, Lutris, Heroic, Cordial, Ryubing, Wine and Gamescope, plus MangoHud.
+- Optional gaming stack: Steam, Proton-GE, ProtonUp-Qt, Lutris, Heroic, XylarBlox, Ryubing, Wine and Gamescope, plus MangoHud.
 - Development shell templates in `dev-shells/`.
 - An interactive installer for an already-installed NixOS system.
 - GitHub Actions checks for Nix and shell syntax, flake metadata and host evaluation.
@@ -147,7 +147,7 @@ GRUB and systemd-boot are not the configured bootloaders in this rice. NixOS gen
 
 ## Gaming profile
 
-Gaming is enabled per host through `games = true` in `hosts/<HOST>/variables.nix`. The module currently provides Steam with Proton-GE compatibility, ProtonUp-Qt, Lutris, Heroic, Cordial, Ryubing, Wine staging, Gamescope and MangoHud. Some packages or services may require additional setup or may have hardware-specific limitations.
+Gaming is enabled per host through `games = true` in `hosts/<HOST>/variables.nix`. The module currently provides Steam with Proton-GE compatibility, ProtonUp-Qt, Lutris, Heroic, XylarBlox, Ryubing, Wine staging, Gamescope and MangoHud. Some packages or services may require additional setup or may have hardware-specific limitations.
 
 The gaming module is optional and is enabled for `Singularity` through `games = true` in its variables file.
 
