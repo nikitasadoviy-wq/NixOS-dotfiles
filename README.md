@@ -54,7 +54,7 @@ The rice currently ships one supported profile: `Singularity`.
 - Terminal: Kitty
 - Editor: Nixvim
 - File manager: Nemo
-- GPU profile: selected during installation (NVIDIA, AMDGPU, Intel, NVK or generic modesetting for virtual GPUs)
+- GPU profile: selected during installation (NVIDIA, AMDGPU, Intel, NVK, generic modesetting or VMware guest tools)
 - Gaming module: enabled
 
 Host-specific settings are stored in `hosts/Singularity/variables.nix`. The main NixOS configuration is at the repository root in `configuration.nix`.
