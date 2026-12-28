@@ -19,7 +19,7 @@ fi
 # Check if using NixOS. If not using NixOS, script will exit.
 if [[ ! "$(grep -i nixos </etc/os-release)" ]]; then
   echo "This installation script only works on NixOS! Download an iso at https://nixos.org/download/"
-  echo "You can either use this script in the live environment or booted into a system."
+  echo "Boot into an installed NixOS system before running this installer."
   exit 1
 fi
 
@@ -126,6 +126,11 @@ setup_github_ssh() {
     return 1
   fi
 
+  if ! ssh-keygen -lf "$pub_path" 2>/dev/null | grep -q ' RSA '; then
+    error "The selected public key is not an RSA key."
+    return 1
+  fi
+
   chown "$currentUser:$(id -gn "$currentUser")" "$key_path" "$pub_path"
   chmod 0600 "$key_path"
   chmod 0644 "$pub_path"
@@ -133,8 +138,13 @@ setup_github_ssh() {
   cat "$pub_path"
   echo
   read -r -p "Press Enter after adding the public key to GitHub..."
-  if ! sudo -u "$currentUser" ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -T git@github.com; then
-    warn "GitHub SSH authentication did not complete successfully. Check that the public key was added to the correct GitHub account."
+  local ssh_test
+  ssh_test="$(sudo -u "$currentUser" ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -T git@github.com 2>&1 || true)"
+  if grep -q "successfully authenticated" <<<"$ssh_test"; then
+    info "GitHub SSH authentication is working."
+  else
+    warn "GitHub SSH authentication was not confirmed. Check that the public key was added to the correct GitHub account."
+    printf '%s\n' "$ssh_test"
   fi
 }
 
