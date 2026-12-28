@@ -23,7 +23,5 @@
       HostName github.com
       User git
       AddKeysToAgent yes
-      IdentityFile ~/.ssh/id_rsa
-      IdentitiesOnly yes
   '';
 }
