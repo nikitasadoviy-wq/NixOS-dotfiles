@@ -12,7 +12,7 @@
     ./nh.nix
     ./packages.nix
     ./printing.nix
-    ./sddm.nix
+    ./greetd.nix
     ./security.nix
     ./services.nix
     ./system.nix
