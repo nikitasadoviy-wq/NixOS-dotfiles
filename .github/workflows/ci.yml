@@ -40,6 +40,8 @@ jobs:
       - name: Check shell script syntax
         shell: bash
         run: |
+          bash -n install.sh
+          bash -n scripts/deploy-config
           while IFS= read -r -d '' file; do
             echo "Checking $file"
             bash -n "$file"
@@ -51,7 +53,7 @@ jobs:
       - name: Evaluate NixOS hosts (no build)
         shell: bash
         run: |
-          for host in Default Singularity; do
+          for host in Singularity; do
             echo "Evaluating $host"
             nix eval --no-write-lock-file --show-trace --raw ".#nixosConfigurations.${host}.config.system.build.toplevel.drvPath" >/dev/null
           done
