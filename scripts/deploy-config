@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+SOURCE="$(cd -- "${1:?Usage: deploy-config SOURCE TARGET}" && pwd -P)"
+TARGET="${2:?Usage: deploy-config SOURCE TARGET}"
+
+[[ -f "$SOURCE/flake.nix" && -f "$SOURCE/flake.lock" ]] || {
+  echo "Source must contain flake.nix and flake.lock." >&2
+  exit 1
+}
+
+RSYNC=(rsync)
+if ! command -v rsync >/dev/null 2>&1; then
+  RSYNC=(nix --extra-experimental-features 'nix-command flakes' run nixpkgs#rsync --)
+fi
+
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+
+# Only files required by the NixOS flake and installer belong in /etc/nixos.
+for path in flake.nix flake.lock install.sh hosts modules overlays pkgs dev-shells; do
+  [[ -e "$SOURCE/$path" ]] && cp -a "$SOURCE/$path" "$STAGE/"
+done
+
+mkdir -p "$TARGET"
+"${RSYNC[@]}" -a --delete \
+  --exclude='/configuration.nix' \
+  --exclude='/hardware-configuration.nix' \
+  "$STAGE/" "$TARGET/"
