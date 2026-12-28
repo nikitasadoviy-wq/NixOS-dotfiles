@@ -98,7 +98,7 @@
           interval = "1d";
         };
         dns = {
-          ratelimit = 1000;
+          ratelimit = 100;
           enable_dnssec = true;
           anonymize_client_ip = true;
           bind_hosts = [ "0.0.0.0" ];
@@ -107,15 +107,12 @@
             "127.0.0.1"
             "192.168.0.0/24"
           ];
-          upstream_dns = [ "127.0.0.1:5335" ];
-          bootstrap_dns = [ "127.0.0.1:5335" ];
-        };
-        filtering = {
           protection_enabled = true;
           filtering_enabled = true;
-
           parental_enabled = false;
-          safe_search.enabled = false;
+          safesearch_enabled = false;
+          upstream_dns = [ "127.0.0.1:5335" ];
+          bootstrap_dns = [ "127.0.0.1:5335" ];
         };
         filters =
           map
