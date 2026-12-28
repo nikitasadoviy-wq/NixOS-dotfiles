@@ -103,12 +103,11 @@
             nrt-nh = "nh os test";
             nrb-nh = "nh os build";
             list-gens = "nixos-rebuild list-generations";
-            find-store-path = ''function { nix-shell -p $1 --command "nix eval -f \"<nixpkgs>\" --raw $1" }'';
             update-input = "nix flake update $@";
-            sysup = "nix flake update --flake /nixos && rebuild";
+            sysup = "nix flake update --flake /etc/nixos && rebuild";
 
             # Directory Shortcuts.
-            dots = "cd /nixos";
+            dots = "cd /etc/nixos";
             games = "cd /mnt/games/";
             work = "cd /mnt/work/";
             media = "cd /mnt/work/media/";
