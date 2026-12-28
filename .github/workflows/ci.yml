@@ -50,6 +50,12 @@ jobs:
       - name: Validate flake inputs and lock file
         run: nix flake metadata --json >/dev/null
 
+      - name: Capture resolved flake lock
+        run: |
+          echo "GENERATED_LOCK_START"
+          cat flake.lock
+          echo "GENERATED_LOCK_END"
+
       - name: Prepare CI hardware configuration
         shell: bash
         run: |
