@@ -20,6 +20,11 @@
     jq # Json Formatting Utility
     bibata-cursors
     fzf # Fuzzy Finder
+    figlet
+    lolcat
+    libnotify
+    zellij
+    pokego
     fd # Better Find
     git # Git
     zoxide # Fast directory jumping (z/cd replacement)
