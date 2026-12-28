@@ -111,25 +111,42 @@
           filtering_enabled = true;
           parental_enabled = false;
           safesearch_enabled = false;
+          safebrowsing_enabled = false;
           upstream_dns = [ "127.0.0.1:5335" ];
           bootstrap_dns = [ "127.0.0.1:5335" ];
         };
-        filters =
-          map
-            (url: {
-              enabled = true;
-              url = url;
-            })
-            [
-              # Main Lists
-              "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/ultimate.txt"
-              "https://big.oisd.nl"
-              "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt"
-
-              # Optional
-              "https://secure.fanboy.co.nz/fanboy-annoyance.txt"
-              "https://raw.githubusercontent.com/DandelionSprout/adfilt/refs/heads/master/BrowseWebsitesWithoutLoggingIn.txt"
-            ];
+        filters = [
+          {
+            enabled = true;
+            url = "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/ultimate.txt";
+            name = "HaGeZi Ultimate";
+            id = 1;
+          }
+          {
+            enabled = true;
+            url = "https://big.oisd.nl";
+            name = "OISD Big";
+            id = 2;
+          }
+          {
+            enabled = true;
+            url = "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt";
+            name = "AdGuard DNS filter";
+            id = 3;
+          }
+          {
+            enabled = true;
+            url = "https://secure.fanboy.co.nz/fanboy-annoyance.txt";
+            name = "Fanboy Annoyance";
+            id = 4;
+          }
+          {
+            enabled = true;
+            url = "https://raw.githubusercontent.com/DandelionSprout/adfilt/refs/heads/master/BrowseWebsitesWithoutLoggingIn.txt";
+            name = "Browse Websites Without Logging In";
+            id = 5;
+          }
+        ];
       };
     };
   };
