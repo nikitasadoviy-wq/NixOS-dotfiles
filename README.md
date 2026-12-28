@@ -114,7 +114,7 @@ cd NixOS-dotfiles
 ./install.sh
 ```
 
-The existing-system installer stages the working Git checkout in `~/rice` and deploys the configuration to `/etc/nixos`. It guides you through host selection/creation, GPU profile selection and host settings, generates hardware configuration for the current machine, and runs a NixOS rebuild. Read each prompt and inspect the scripts before accepting changes.
+The installer deploys only the NixOS rice into `/etc/nixos`; the source checkout is not copied there. `configuration.nix` and the flake live at the root of `/etc/nixos`, while the machine-generated `hardware-configuration.nix` is kept at that same root. The project currently ships one host profile: `Singularity`.
 
 ### From the NixOS live ISO
 
@@ -136,7 +136,7 @@ Inspect the configuration before switching:
 
 ```bash
 nix flake metadata
-nix eval --show-trace .#nixosConfigurations.Default.config.system.build.toplevel.drvPath
+nix eval --show-trace .#nixosConfigurations.Singularity.config.system.build.toplevel.drvPath
 ```
 
 Build without activating:
@@ -151,7 +151,7 @@ Switch to a host configuration:
 sudo nixos-rebuild switch --flake .#Default
 ```
 
-Use `Singularity` instead of `Default` for the other profile. After installation, the repository's helper scripts and aliases may use the deployed configuration path under `/etc/nixos`; check the relevant script before adapting that workflow.
+`/etc/nixos` is the active configuration directory after installation. There is no separate `Default` profile or `rice-sync` helper; edit the deployed NixOS configuration directly.
 
 ## Boot and recovery
 
