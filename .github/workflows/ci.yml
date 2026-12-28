@@ -48,13 +48,9 @@ jobs:
           done < <(find . -type f -name '*.sh' -not -path './.git/*' -print0)
 
       - name: Validate flake inputs and lock file
-        run: nix flake metadata --json >/dev/null
-
-      - name: Capture resolved flake lock
         run: |
-          echo "GENERATED_LOCK_START"
-          cat flake.lock
-          echo "GENERATED_LOCK_END"
+          nix flake metadata --json >/dev/null
+          git diff --exit-code -- flake.lock
 
       - name: Prepare CI hardware configuration
         shell: bash
