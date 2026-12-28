@@ -954,8 +954,8 @@ if [ -e /mnt/etc/nixos ] || [ -L /mnt/etc/nixos ]; then
   info "Previous configuration preserved at ${backup_path#/mnt}"
 fi
 mkdir -p /mnt/etc/nixos
-tar -C "$SCRIPT_DIR" --exclude='./.git' -cf - . | tar -C /mnt/etc/nixos -xf - || {
-  error "Failed to copy configuration to /mnt/etc/nixos."
+bash "$SCRIPT_DIR/scripts/deploy-config" "$SCRIPT_DIR" /mnt/etc/nixos || {
+  error "Failed to deploy the NixOS configuration to /mnt/etc/nixos."
   exit 1
 }
 
