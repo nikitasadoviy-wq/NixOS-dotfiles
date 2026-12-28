@@ -67,10 +67,6 @@ in
         libxcb
       ];
     };
-    gnupg.agent = {
-      enable = true;
-      enableSSHSupport = true;
-    };
   };
   services.xserver = {
     enable = true;
