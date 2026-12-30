@@ -19,6 +19,14 @@ if ! grep -qi nixos /etc/os-release; then
   exit 1
 fi
 
+# This installer is interactive. Keep every prompt attached to the controlling
+# terminal, including after the privilege-escalation re-exec below.
+if [[ ! -r /dev/tty || ! -w /dev/tty ]]; then
+  echo "An interactive terminal is required. Run this installer from a terminal." >&2
+  exit 1
+fi
+exec </dev/tty
+
 INSTALL_USER="${SUDO_USER:-${USER:-}}"
 USER_HOME="$(getent passwd "$INSTALL_USER" | cut -d: -f6)"
 if [[ -z "$INSTALL_USER" || -z "$USER_HOME" ]]; then
@@ -34,7 +42,7 @@ if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
 fi
 
 if [[ $EUID -ne 0 ]]; then
-  exec sudo env NIXOS_DOTFILES_ROOT=1 bash /etc/nixos/install.sh
+  exec sudo env NIXOS_DOTFILES_ROOT=1 bash /etc/nixos/install.sh </dev/tty
 fi
 
 cd /etc/nixos
@@ -285,14 +293,22 @@ open_variables() {
   for editor in "${EDITOR:-}" nano vim vi; do
     [[ -n "$editor" ]] || continue
     if command -v "$editor" >/dev/null 2>&1; then
-      "$editor" "./hosts/Singularity/variables.nix"
+      "$editor" "./hosts/Singularity/variables.nix" </dev/tty
       return 0
     fi
   done
-  warn "No supported terminal editor was found; edit hosts/Singularity/variables.nix manually if needed."
+  error "No supported terminal editor was found. Install nano or vim, then rerun the installer."
+  return 1
 }
 
+# Singularity is the only NixOS host. Hardware differences are selected only
+# through the video-driver profile; do not create or infer separate VM/laptop hosts.
 selected_host="Singularity"
+variables_file="./hosts/$selected_host/variables.nix"
+if [[ ! -f "$variables_file" ]]; then
+  error "Required host variables file not found: $variables_file"
+  exit 1
+fi
 info "Using host: $selected_host"
 
 # Detect hybrid graphics before evaluating the NixOS configuration.
@@ -300,11 +316,14 @@ detect_prime_bus_ids || exit 1
 
 choose_drivers || exit 1
 
-sed -i -e "s/username = .*;/username = \"$currentUser\";/" "./hosts/$selected_host/variables.nix"
+sed -i -e "s/username = .*;/username = \"$currentUser\";/" "$variables_file"
 
-read -r -p "Edit variables.nix for host: $selected_host? (Y/n): " edit_vars
+if ! read -r -p "Edit variables.nix for host: $selected_host? (Y/n): " edit_vars </dev/tty; then
+  error "Could not read the variables.nix choice from the terminal; stopping before the build."
+  exit 1
+fi
 if [[ ! "$edit_vars" =~ ^[nN]$ ]]; then
-  open_variables
+  open_variables || exit 1
 fi
 
 info "Generating hardware configuration for host '$selected_host'..."
