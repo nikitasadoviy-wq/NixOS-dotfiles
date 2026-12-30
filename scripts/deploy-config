@@ -18,7 +18,7 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
 # Deploy only the NixOS rice. Do not copy the Git checkout or repository metadata.
-for path in flake.nix flake.lock configuration.nix install.sh hosts modules overlays pkgs dev-shells; do
+for path in flake.nix flake.lock configuration.nix install.sh hosts modules overlays pkgs dev-shells scripts; do
   [[ -e "$SOURCE/$path" ]] && cp -a "$SOURCE/$path" "$STAGE/"
 done
 
