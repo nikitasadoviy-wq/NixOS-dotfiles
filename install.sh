@@ -98,7 +98,7 @@ fi
 setup_github_ssh() {
   local openssh_path ssh_keygen ssh_bin ssh_dir key_path pub_path choice comment
   local overwrite alternative key_type private_public public_key config_key_path
-  local user_config config_dir config_tmp ssh_test
+  local user_config config_dir config_tmp github_config ssh_test
 
   info "GitHub SSH authentication (RSA 4096)"
 
@@ -218,8 +218,17 @@ setup_github_ssh() {
   install -d -m 0700 -o "$currentUser" -g "$user_group" "$config_dir"
   config_key_path="${key_path//\\/\\\\}"
   config_key_path="${config_key_path//\"/\\\"}"
+  # Never overwrite an existing config.d file owned by the user.
+  github_config="$config_dir/90-github-dotfiles.conf"
+  if [[ -e "$github_config" ]]; then
+    local suffix=1
+    while [[ -e "$config_dir/90-github-dotfiles-$suffix.conf" ]]; do
+      suffix=$((suffix + 1))
+    done
+    github_config="$config_dir/90-github-dotfiles-$suffix.conf"
+  fi
   printf 'Host github.com\n  IdentityFile "%s"\n  IdentitiesOnly yes\n  AddKeysToAgent yes\n' "$config_key_path" \
-    > "$config_dir/10-github.conf"
+    > "$github_config"
 
   config_tmp="$(mktemp)"
   {
@@ -230,8 +239,8 @@ setup_github_ssh() {
   } > "$config_tmp"
   install -m 0600 -o "$currentUser" -g "$user_group" "$config_tmp" "$user_config"
   rm -f "$config_tmp"
-  chown "$currentUser:$user_group" "$config_dir/10-github.conf"
-  chmod 0600 "$config_dir/10-github.conf"
+  chown "$currentUser:$user_group" "$github_config"
+  chmod 0600 "$github_config"
 
   info "Add this public key to GitHub: Settings → SSH and GPG keys → New SSH key"
   cat "$pub_path"
@@ -311,10 +320,16 @@ if [[ ! -f "$variables_file" ]]; then
 fi
 info "Using host: $selected_host"
 
-# Detect hybrid graphics before evaluating the NixOS configuration.
-detect_prime_bus_ids || exit 1
-
 choose_drivers || exit 1
+
+# PRIME is relevant only to NVIDIA. Other driver profiles must not fail
+# because the machine has multiple or otherwise ambiguous display adapters.
+selected_driver="$(sed -nE 's/^[[:space:]]*videoDriver[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$variables_file")"
+if [[ "$selected_driver" == "nvidia" ]]; then
+  detect_prime_bus_ids || exit 1
+else
+  printf '{ }\n' > ./modules/hardware/video/prime-bus-ids.nix
+fi
 
 sed -i -e "s/username = .*;/username = \"$currentUser\";/" "$variables_file"
 
