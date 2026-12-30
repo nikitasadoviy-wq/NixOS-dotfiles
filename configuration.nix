@@ -32,7 +32,6 @@ in
       ./modules/core/flatpak.nix
 
       # Hardware and desktop
-      ./modules/hardware/drives
       ./modules/hardware/video/${vars.videoDriver}.nix
       ./modules/desktop/hyprland
       ./modules/programs/browser/${vars.browser}
