@@ -57,7 +57,7 @@ jobs:
           printf 'test flake\n' > "$source_dir/flake.nix"
           printf '{ }\n' > "$source_dir/flake.lock"
           printf 'new config\n' > "$source_dir/configuration.nix"
-          printf 'old config\n' > "$target_dir/configuration.nix"
+          printf 'old config with extra bytes\n' > "$target_dir/configuration.nix"
           printf 'local secret\n' > "$target_dir/secrets.nix"
           printf 'local module\n' > "$target_dir/local-module.nix"
           printf 'machine hardware\n' > "$target_dir/hardware-configuration.nix"
@@ -68,7 +68,7 @@ jobs:
           grep -qx 'machine hardware' "$target_dir/hardware-configuration.nix"
           backup_file="$(find "$target_dir/.nixos-dotfiles-backup" -type f -name configuration.nix -print -quit)"
           test -n "$backup_file"
-          grep -qx 'old config' "$backup_file"
+          grep -qx 'old config with extra bytes' "$backup_file"
           test "$(stat -c %U "$target_dir/configuration.nix")" = "$(id -un)"
 
       - name: Validate flake inputs and lock file
