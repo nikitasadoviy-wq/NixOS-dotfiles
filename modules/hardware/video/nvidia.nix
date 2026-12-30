@@ -8,7 +8,7 @@ let
   driverVars = import ./profiles/nvidia/variables.nix;
 in
 {
-  # Keep the AMD iGPU as the default renderer and use NVIDIA only for
+  # Keep the integrated GPU as the default renderer and use NVIDIA only for
   # applications explicitly launched through `nvidia-offload`.
   services.xserver.videoDrivers = [ "nvidia" ];
 
