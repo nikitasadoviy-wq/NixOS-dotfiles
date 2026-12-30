@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+OUTPUT_FILE="${1:-modules/hardware/video/prime-bus-ids.nix}"
+
+fail() {
+  printf 'PRIME detection error: %s\n' "$1" >&2
+  exit 1
+}
+
+command -v lspci >/dev/null 2>&1 || fail "lspci is unavailable. Run this through the installer's pciutils fallback."
+
+mapfile -t NVIDIA_DEVICES < <(
+  lspci -Dnn |
+    awk '/(VGA compatible controller|3D controller|Display controller)/ && /\[10de:/ { print $1 }'
+)
+mapfile -t AMD_DEVICES < <(
+  lspci -Dnn |
+    awk '/(VGA compatible controller|3D controller|Display controller)/ && /\[1002:/ { print $1 }'
+)
+mapfile -t INTEL_DEVICES < <(
+  lspci -Dnn |
+    awk '/(VGA compatible controller|3D controller|Display controller)/ && /\[8086:/ { print $1 }'
+)
+
+if (( ${#NVIDIA_DEVICES[@]} == 0 )); then
+  printf '{ }\n' > "$OUTPUT_FILE"
+  printf 'No NVIDIA display adapter found; PRIME offload is not configured.\n'
+  exit 0
+fi
+
+if (( ${#NVIDIA_DEVICES[@]} != 1 )); then
+  printf 'Detected NVIDIA devices:\n' >&2
+  printf '  %s\n' "${NVIDIA_DEVICES[@]}" >&2
+  fail "multiple NVIDIA adapters found; automatic PRIME selection is ambiguous."
+fi
+
+mapfile -t IGPU_DEVICES < <(printf '%s\n' "${AMD_DEVICES[@]}" "${INTEL_DEVICES[@]}" | sed '/^$/d')
+
+if (( ${#IGPU_DEVICES[@]} == 0 )); then
+  printf '{ }\n' > "$OUTPUT_FILE"
+  printf 'NVIDIA found without an AMD/Intel display adapter; PRIME offload is not configured.\n'
+  exit 0
+fi
+
+if (( ${#IGPU_DEVICES[@]} != 1 )); then
+  printf 'Detected AMD/Intel display adapters:\n' >&2
+  printf '  %s\n' "${IGPU_DEVICES[@]}" >&2
+  fail "multiple AMD/Intel adapters found; automatic iGPU selection is ambiguous."
+fi
+
+to_nixos_bus_id() {
+  local pci_address="$1"
+  local domain bus device function
+
+  if [[ ! "$pci_address" =~ ^([[:xdigit:]]{4}):([[:xdigit:]]{2}):([[:xdigit:]]{2})\.([0-7])$ ]]; then
+    fail "unexpected PCI address: $pci_address"
+  fi
+
+  domain="${BASH_REMATCH[1]}"
+  bus="${BASH_REMATCH[2]}"
+  device="${BASH_REMATCH[3]}"
+  function="${BASH_REMATCH[4]}"
+
+  printf -v domain '%x' "$((16#$domain))"
+  printf -v bus '%x' "$((16#$bus))"
+  printf -v device '%x' "$((16#$device))"
+
+  printf 'PCI:%s@%s:%s:%s' "$bus" "$domain" "$device" "$function"
+}
+
+NVIDIA_BUS_ID="$(to_nixos_bus_id "${NVIDIA_DEVICES[0]}")"
+IGPU_BUS_ID="$(to_nixos_bus_id "${IGPU_DEVICES[0]}")"
+IGPU_VENDOR="$(lspci -Dnn -s "${IGPU_DEVICES[0]}")"
+
+mkdir -p -- "$(dirname -- "$OUTPUT_FILE")"
+tmp_file="$(mktemp "${OUTPUT_FILE}.XXXXXX")"
+trap 'rm -f -- "$tmp_file"' EXIT
+
+if [[ "$IGPU_VENDOR" == *"[1002:"* ]]; then
+  cat > "$tmp_file" <<EOF
+{
+  amdgpuBusId = "$IGPU_BUS_ID";
+  nvidiaBusId = "$NVIDIA_BUS_ID";
+  offload = {
+    enable = true;
+    enableOffloadCmd = true;
+  };
+}
+EOF
+elif [[ "$IGPU_VENDOR" == *"[8086:"* ]]; then
+  cat > "$tmp_file" <<EOF
+{
+  intelBusId = "$IGPU_BUS_ID";
+  nvidiaBusId = "$NVIDIA_BUS_ID";
+  offload = {
+    enable = true;
+    enableOffloadCmd = true;
+  };
+}
+EOF
+else
+  fail "the detected integrated GPU vendor is not supported."
+fi
+
+chmod 0644 "$tmp_file"
+mv -f -- "$tmp_file" "$OUTPUT_FILE"
+trap - EXIT
+
+printf 'Detected hybrid graphics configuration:\n'
+printf '  iGPU: %s (%s)\n' "${IGPU_DEVICES[0]}" "$IGPU_BUS_ID"
+printf '  NVIDIA: %s (%s)\n' "${NVIDIA_DEVICES[0]}" "$NVIDIA_BUS_ID"
+printf '  Wrote PRIME settings to %s\n' "$OUTPUT_FILE"
