@@ -32,7 +32,7 @@ This repository is a personal fork of [Sly-Harvey/NixOS](https://github.com/Sly-
 ## What's included
 
 - **NixOS unstable** managed through Flakes, with Home Manager integrated into each host.
-- **Hyprland only** as the supported Wayland compositor/window manager.
+- **Hyprland** as the primary desktop, with an optional KDE Plasma 6 session for testing and troubleshooting.
 - **Limine** as the UEFI bootloader, with the boot menu configured to retain up to 10 NixOS generations.
 - **Kitty** as the only supported terminal.
 - **Nixvim** as the configured Neovim distribution/editor.
@@ -55,6 +55,7 @@ The rice currently ships one supported profile: `Singularity`.
 - Editor: Nixvim
 - File manager: Nemo
 - GPU profile: selected during installation (NVIDIA, AMDGPU, Intel, NVK, generic modesetting or VMware guest tools)
+- KDE Plasma 6: enabled for testing by default; toggle with `enablePlasma` in `variables.nix`.
 - Gaming module: enabled
 
 Host-specific settings are stored in `hosts/Singularity/variables.nix`. The main NixOS configuration is at the repository root in `configuration.nix`.
@@ -107,7 +108,7 @@ cd NixOS-dotfiles
 ./install.sh
 ```
 
-The installer deploys only the NixOS rice into `/etc/nixos`; the source checkout is not copied there. `configuration.nix` and the flake live at the root of `/etc/nixos`, while the machine-generated `hardware-configuration.nix` is kept at that same root. The project currently ships one host profile: `Singularity`, with SDDM on Wayland and the SDDM Astronaut `jake_the_dog` theme as the login manager. After the rebuild, the installer offers to use an existing RSA SSH key or generate a new RSA 4096-bit key for GitHub.
+The installer deploys only the NixOS rice into `/etc/nixos`; the source checkout is not copied there. `configuration.nix` and the flake live at the root of `/etc/nixos`, while the machine-generated `hardware-configuration.nix` is kept at that same root. The project currently ships one host profile: `Singularity`, with Hyprland as the primary session and an optional KDE Plasma 6 session controlled by `enablePlasma`. SDDM is the login manager. After the rebuild, the installer offers to use an existing RSA SSH key or generate a new RSA 4096-bit key for GitHub.
 
 
 ## Evaluate and build a host
