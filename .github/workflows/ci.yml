@@ -48,6 +48,29 @@ jobs:
             bash -n "$file"
           done < <(find . -type f -name '*.sh' -not -path './.git/*' -print0)
 
+      - name: Test deployment preserves local files and backs up replacements
+        shell: bash
+        run: |
+          source_dir="$(mktemp -d)"
+          target_dir="$(mktemp -d)"
+          trap 'rm -rf "$source_dir" "$target_dir"' EXIT
+          printf 'test flake\n' > "$source_dir/flake.nix"
+          printf '{ }\n' > "$source_dir/flake.lock"
+          printf 'new config\n' > "$source_dir/configuration.nix"
+          printf 'old config\n' > "$target_dir/configuration.nix"
+          printf 'local secret\n' > "$target_dir/secrets.nix"
+          printf 'local module\n' > "$target_dir/local-module.nix"
+          printf 'machine hardware\n' > "$target_dir/hardware-configuration.nix"
+          SUDO_USER="$(id -un)" bash scripts/deploy-config "$source_dir" "$target_dir"
+          grep -qx 'new config' "$target_dir/configuration.nix"
+          grep -qx 'local secret' "$target_dir/secrets.nix"
+          grep -qx 'local module' "$target_dir/local-module.nix"
+          grep -qx 'machine hardware' "$target_dir/hardware-configuration.nix"
+          backup_file="$(find "$target_dir/.nixos-dotfiles-backup" -type f -name configuration.nix -print -quit)"
+          test -n "$backup_file"
+          grep -qx 'old config' "$backup_file"
+          test "$(stat -c %U "$target_dir/configuration.nix")" = "$(id -un)"
+
       - name: Validate flake inputs and lock file
         run: |
           nix flake metadata --json >/dev/null
