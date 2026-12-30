@@ -27,7 +27,6 @@ in
     # ./core/dlna.nix
 
     # Optional
-    ./hardware/drives
     ./hardware/video/${vars.videoDriver}.nix # Enable gpu drivers defined in variables.nix
     ./desktop/hyprland # Set window manager defined in variables.nix
     ./programs/browser/${vars.browser} # Set browser defined in variables.nix
