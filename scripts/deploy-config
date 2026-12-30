@@ -37,7 +37,8 @@ fi
 mkdir -p "$TARGET"
 # Merge the rice into /etc/nixos without deleting unrelated files.
 # Back up any existing same-path file before replacing it.
-BACKUP_ROOT="$TARGET/.nixos-dotfiles-backup"
+# Keep backups outside the flake source tree so they are not included in evaluations.
+BACKUP_ROOT="${NIXOS_DOTFILES_BACKUP_DIR:-/var/backups/nixos-dotfiles}"
 mkdir -p "$BACKUP_ROOT"
 BACKUP_DIR="$(mktemp -d "$BACKUP_ROOT/$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")"
 "${RSYNC[@]}" -a --backup --backup-dir="$BACKUP_DIR" \
