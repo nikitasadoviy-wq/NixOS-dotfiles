@@ -29,7 +29,7 @@ pkgs.writeShellScriptBin "rollback" ''
     exit 2
   fi
 
-  generation_link="${profile}-${generation}-link"
+  generation_link="''${profile}-''${generation}-link"
   if [[ ! -e "$generation_link" ]]; then
     error "Generation '$generation' does not exist."
     echo "Available generations:"
