@@ -38,7 +38,7 @@ fi
 if [[ "$SCRIPT_DIR" != "/etc/nixos" ]]; then
   sudo mkdir -p /etc/nixos
   sudo bash "$SCRIPT_DIR/scripts/deploy-config" "$SCRIPT_DIR" /etc/nixos
-  sudo chown -R "$INSTALL_USER:$(id -gn "$INSTALL_USER")" /etc/nixos
+  sudo chown "$INSTALL_USER:$(id -gn "$INSTALL_USER")" /etc/nixos
 fi
 
 if [[ $EUID -ne 0 ]]; then
@@ -354,7 +354,7 @@ if ! sudo nixos-generate-config --show-hardware-config | sudo tee "$hardware_tmp
 fi
 sudo chown "$currentUser:$user_group" "$hardware_tmp"
 mv "$hardware_tmp" "./hardware-configuration.nix"
-chown -R "$currentUser:$user_group" /etc/nixos
+chown "$currentUser:$user_group" /etc/nixos
 
 info "Building NixOS configuration for host: $selected_host"
 if sudo nixos-rebuild boot --flake "/etc/nixos#$selected_host"; then
