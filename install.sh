@@ -171,6 +171,10 @@ setup_github_ssh() {
     error "The selected public key is not an RSA key."
     return 1
   fi
+  if [[ "$(awk '{print $1}' <<<"$key_type")" != "4096" ]]; then
+    error "The selected RSA key must be 4096 bits. Choose another key or generate a new RSA 4096-bit key."
+    return 1
+  fi
 
   # Verify that an existing private key matches its public key.
   if [[ "$choice" == "1" ]]; then
