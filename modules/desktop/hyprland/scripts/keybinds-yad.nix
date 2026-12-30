@@ -1,4 +1,11 @@
-{ pkgs, terminal, browser, editor, fileManager, ... }:
+{
+  pkgs,
+  terminal,
+  browser,
+  editor,
+  fileManager,
+  ...
+}:
 pkgs.writeShellScriptBin "keybinds-show" ''
   if ${pkgs.procps}/bin/pidof yad >/dev/null 2>&1; then
     ${pkgs.procps}/bin/pkill yad || true
@@ -21,7 +28,7 @@ pkgs.writeShellScriptBin "keybinds-show" ''
     "SUPER + E" "Open file manager" "${fileManager}" \
     "SUPER + C" "Open configured editor" "${editor}" \
     "SUPER + F" "Open browser" "${browser}" \
-    "SUPER + A" "Open application launcher" "launcher drun" \
+    "SUPER + D" "Open application launcher" "launcher drun" \
     "SUPER + SPACE" "Cycle keyboard layout (primary, Ukrainian, Russian)" "keyboardswitch" \
     "SUPER + ALT + K" "Cycle keyboard layout" "keyboardswitch" \
     "SUPER + ?" "Show this keybinding list" "keybinds-show" \
@@ -33,7 +40,6 @@ pkgs.writeShellScriptBin "keybinds-show" ''
     "SUPER + G" "Open games launcher (when gaming is enabled)" "launcher games" \
     "SUPER + M" "Open music launcher" "rofimusic" \
     "SUPER + SHIFT + S" "Launch Spotify (if installed)" "spotify" \
-    "SUPER + SHIFT + Y" "Launch YouTube Music (if installed)" "youtube-music" \
     "CTRL + ALT + DELETE" "Open system monitor" "${terminal} -e btop" \
     "CTRL + ALT + M" "Show system fetch" "${terminal} -e microfetch" \
     "SUPER + U" "Rebuild this NixOS host" "${terminal} --class rebuild -e rebuild" \
