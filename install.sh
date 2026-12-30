@@ -99,6 +99,8 @@ setup_github_ssh() {
   local openssh_path ssh_keygen ssh_bin ssh_dir key_path pub_path choice comment
   local overwrite alternative key_type private_public public_key config_key_path
   local user_config config_dir config_tmp github_config ssh_test
+  local candidate selected_index
+  local -a discovered_keys=()
 
   info "GitHub SSH authentication (RSA 4096)"
 
@@ -110,72 +112,120 @@ setup_github_ssh() {
   ssh_bin="$openssh_path/bin/ssh"
 
   ssh_dir="$user_home/.ssh"
-  key_path="$ssh_dir/id_rsa"
-  pub_path="$key_path.pub"
   install -d -m 0700 -o "$currentUser" -g "$user_group" "$ssh_dir"
 
-  echo "1) Use an existing RSA key"
-  echo "2) Generate a new RSA 4096-bit key"
-  while true; do
-    read -r -p "Choose key setup [1/2, default 2]: " choice
-    choice="${choice:-2}"
+  # Discover standard RSA private-key names in ~/.ssh. Only offer complete
+  # private/public pairs whose public key is RSA 4096-bit.
+  for candidate in "$ssh_dir/id_rsa" "$ssh_dir"/id_rsa_*; do
+    [[ -f "$candidate" && -f "$candidate.pub" ]] || continue
+    if key_type="$(sudo -u "$currentUser" "$ssh_keygen" -lf "$candidate.pub" 2>/dev/null)" &&
+      [[ "$key_type" == *"(RSA)"* ]] &&
+      [[ "$(awk '{print $1}' <<<"$key_type")" == "4096" ]]; then
+      discovered_keys+=("$candidate")
+    fi
+  done
+
+  if (( ${#discovered_keys[@]} > 0 )); then
+    info "Found existing RSA 4096 key pair(s):"
+    for i in "${!discovered_keys[@]}"; do
+      printf '  %d) %s\n' "$((i + 1))" "${discovered_keys[$i]}"
+    done
+    echo "  m) Enter a key path manually"
+    echo "  g) Generate a new RSA 4096 key"
+
+    if (( ${#discovered_keys[@]} == 1 )); then
+      read -r -p "Choose key [1/m/g, default 1]: " choice
+      choice="${choice:-1}"
+    else
+      read -r -p "Choose key [1-${#discovered_keys[@]}/m/g]: " choice
+    fi
+
+    if [[ "$choice" =~ ^[0-9]+$ ]] &&
+      (( choice >= 1 && choice <= ${#discovered_keys[@]} )); then
+      key_path="${discovered_keys[$((choice - 1))]}"
+      choice="existing"
+    elif [[ "$choice" == "m" || "$choice" == "M" ]]; then
+      read -r -p "Path to existing private RSA key: " key_path
+      if [[ -z "$key_path" ]]; then
+        error "No key path was entered."
+        return 1
+      fi
+      choice="existing"
+    elif [[ "$choice" == "g" || "$choice" == "G" ]]; then
+      choice="generate"
+    else
+      error "Invalid key selection."
+      return 1
+    fi
+  else
+    warn "No RSA 4096 key pair was found in $ssh_dir."
+    echo "1) Enter an existing private key path"
+    echo "2) Generate a new RSA 4096-bit key"
+    read -r -p "Choose key setup [1/2, default 1]: " choice
+    choice="${choice:-1}"
+
     case "$choice" in
       1)
-        read -r -p "Path to existing private RSA key [$key_path]: " key_path
-        key_path="${key_path:-$ssh_dir/id_rsa}"
+        read -r -p "Path to existing private RSA key: " key_path
+        if [[ -z "$key_path" ]]; then
+          error "No key path was entered."
+          return 1
+        fi
+        choice="existing"
+        ;;
+      2)
+        choice="generate"
+        ;;
+      *)
+        error "Choose 1 or 2."
+        return 1
+        ;;
+    esac
+  fi
+
+  if [[ "$choice" == "existing" ]]; then
+    if [[ "$key_path" == "~/"* ]]; then
+      key_path="$user_home/${key_path#~/}"
+    elif [[ "$key_path" == "~" ]]; then
+      key_path="$user_home"
+    elif [[ "$key_path" != /* ]]; then
+      key_path="$user_home/$key_path"
+    fi
+    pub_path="$key_path.pub"
+    if [[ ! -f "$key_path" || ! -f "$pub_path" ]]; then
+      error "Both the private key and its .pub file must exist."
+      return 1
+    fi
+  else
+    key_path="$ssh_dir/id_rsa"
+    pub_path="$key_path.pub"
+    if [[ -e "$key_path" || -e "$pub_path" ]]; then
+      key_path="$ssh_dir/id_rsa_github"
+      pub_path="$key_path.pub"
+      if [[ -e "$key_path" || -e "$pub_path" ]]; then
+        read -r -p "Alternative private key path [$key_path]: " alternative
+        key_path="${alternative:-$key_path}"
         if [[ "$key_path" == "~/"* ]]; then
           key_path="$user_home/${key_path#~/}"
-        elif [[ "$key_path" == "~" ]]; then
-          key_path="$user_home"
         elif [[ "$key_path" != /* ]]; then
           key_path="$user_home/$key_path"
         fi
         pub_path="$key_path.pub"
-        if [[ ! -f "$key_path" || ! -f "$pub_path" ]]; then
-          error "Both the private key and its .pub file must exist."
-          continue
-        fi
-        break
-        ;;
-      2)
-        if [[ -e "$key_path" || -e "$pub_path" ]]; then
-          read -r -p "$key_path already exists. Overwrite it? (y/N): " overwrite
-          if [[ "$overwrite" =~ ^[yY]$ ]]; then
-            rm -f -- "$key_path" "$pub_path"
-          else
-            key_path="$ssh_dir/github_rsa"
-            pub_path="$key_path.pub"
-            if [[ -e "$key_path" || -e "$pub_path" ]]; then
-              read -r -p "Alternative private key path [$key_path]: " alternative
-              key_path="${alternative:-$key_path}"
-              if [[ "$key_path" == "~/"* ]]; then
-                key_path="$user_home/${key_path#~/}"
-              elif [[ "$key_path" != /* ]]; then
-                key_path="$user_home/$key_path"
-              fi
-              pub_path="$key_path.pub"
-            fi
-          fi
-        fi
-        if [[ -e "$key_path" || -e "$pub_path" ]]; then
-          error "The selected key path already exists; choose another path."
-          return 1
-        fi
-        install -d -m 0700 -o "$currentUser" -g "$user_group" "$(dirname -- "$key_path")"
-        comment="$currentUser@$(hostname)"
-        echo "ssh-keygen will ask for an optional passphrase."
-        if ! sudo -u "$currentUser" "$ssh_keygen" -t rsa -b 4096 -C "$comment" -f "$key_path"; then
-          error "RSA key generation failed."
-          return 1
-        fi
-        pub_path="$key_path.pub"
-        break
-        ;;
-      *)
-        error "Choose 1 or 2."
-        ;;
-    esac
-  done
+      fi
+    fi
+    if [[ -e "$key_path" || -e "$pub_path" ]]; then
+      error "The selected key path already exists; choose another path."
+      return 1
+    fi
+    install -d -m 0700 -o "$currentUser" -g "$user_group" "$(dirname -- "$key_path")"
+    comment="$currentUser@$(hostname)"
+    echo "ssh-keygen will ask for an optional passphrase."
+    if ! sudo -u "$currentUser" "$ssh_keygen" -t rsa -b 4096 -C "$comment" -f "$key_path"; then
+      error "RSA key generation failed."
+      return 1
+    fi
+    pub_path="$key_path.pub"
+  fi
 
   if [[ ! -f "$key_path" || ! -f "$pub_path" ]]; then
     error "The selected SSH key pair was not found."
@@ -195,17 +245,16 @@ setup_github_ssh() {
     return 1
   fi
 
-  # Verify that an existing private key matches its public key.
-  if [[ "$choice" == "1" ]]; then
-    if ! private_public="$(sudo -u "$currentUser" "$ssh_keygen" -y -f "$key_path" | awk '{print $1 " " $2}')"; then
-      error "Could not read the private key or its passphrase was incorrect."
-      return 1
-    fi
-    public_key="$(awk '{print $1 " " $2}' "$pub_path")"
-    if [[ "$private_public" != "$public_key" ]]; then
-      error "The private key does not match its .pub file."
-      return 1
-    fi
+  # Verify that the private key matches its public key. ssh-keygen may ask for
+  # the key's passphrase here if the private key is encrypted.
+  if ! private_public="$(sudo -u "$currentUser" "$ssh_keygen" -y -f "$key_path" | awk '{print $1 " " $2}')"; then
+    error "Could not read the private key or its passphrase was incorrect."
+    return 1
+  fi
+  public_key="$(awk '{print $1 " " $2}' "$pub_path")"
+  if [[ "$private_public" != "$public_key" ]]; then
+    error "The private key does not match its .pub file."
+    return 1
   fi
 
   chown "$currentUser:$user_group" "$key_path" "$pub_path"
@@ -255,7 +304,6 @@ setup_github_ssh() {
     printf '%s\n' "$ssh_test"
   fi
 }
-
 choose_drivers() {
   local driver_file driver_name driver_choice selected_driver
   local -a available_drivers=()
