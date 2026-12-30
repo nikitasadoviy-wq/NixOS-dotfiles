@@ -34,9 +34,9 @@ pkgs.writeShellScriptBin "keybinds-show" ''
     "SUPER + M" "Open music launcher" "rofimusic" \
     "SUPER + SHIFT + S" "Launch Spotify (if installed)" "spotify" \
     "SUPER + SHIFT + Y" "Launch YouTube Music (if installed)" "youtube-music" \
-    "CTRL + ALT + DELETE" "Open system monitor" "btop in terminal" \
-    "CTRL + ALT + M" "Show system fetch" "microfetch in terminal" \
-    "SUPER + U" "Rebuild this NixOS host" "rebuild" \
+    "CTRL + ALT + DELETE" "Open system monitor" "${terminal} -e btop" \
+    "CTRL + ALT + M" "Show system fetch" "${terminal} -e microfetch" \
+    "SUPER + U" "Rebuild this NixOS host" "${terminal} --class rebuild -e rebuild" \
     "SUPER + Q" "Close focused window" "close" \
     "ALT + F4" "Force-kill focused window" "kill" \
     "SUPER + W" "Toggle floating window" "toggle floating" \
