@@ -34,6 +34,7 @@ in
       # Hardware and desktop
       ./modules/hardware/video/${vars.videoDriver}.nix
       ./modules/desktop/hyprland
+      ./modules/desktop/plasma.nix
       ./modules/programs/browser/${vars.browser}
       ./modules/programs/terminal/kitty
       ./modules/programs/editor/${vars.editor}
