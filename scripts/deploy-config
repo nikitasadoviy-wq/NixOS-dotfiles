@@ -22,14 +22,30 @@ for path in flake.nix flake.lock configuration.nix install.sh hosts modules over
   [[ -e "$SOURCE/$path" ]] && cp -a "$SOURCE/$path" "$STAGE/"
 done
 
+# The installer invokes this script via sudo. Make only the staged rice files
+# owned by the invoking user so the deployed config remains editable.
+DEPLOY_USER="${SUDO_USER:-}"
+if [[ -n "$DEPLOY_USER" ]]; then
+  if ! getent passwd "$DEPLOY_USER" >/dev/null; then
+    echo "Cannot resolve deployment user: $DEPLOY_USER" >&2
+    exit 1
+  fi
+  DEPLOY_GROUP="$(id -gn "$DEPLOY_USER")"
+  chown -R "$DEPLOY_USER:$DEPLOY_GROUP" "$STAGE"
+fi
+
 mkdir -p "$TARGET"
 # Merge the rice into /etc/nixos without deleting unrelated files.
 # Back up any existing same-path file before replacing it.
-BACKUP_DIR="$TARGET/.nixos-dotfiles-backup/$(date -u +%Y%m%dT%H%M%SZ)-$"
+BACKUP_ROOT="$TARGET/.nixos-dotfiles-backup"
+mkdir -p "$BACKUP_ROOT"
+BACKUP_DIR="$(mktemp -d "$BACKUP_ROOT/$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")"
 "${RSYNC[@]}" -a --backup --backup-dir="$BACKUP_DIR" \
   --exclude='/.git' \
   --exclude='/hardware-configuration.nix' \
   "$STAGE/" "$TARGET/"
+# Keep the backup tree tidy when no existing files needed replacement.
+rmdir "$BACKUP_DIR" 2>/dev/null || true
 
 # On a fresh live install there is no target hardware file yet.
 if [[ ! -e "$TARGET/hardware-configuration.nix" && -f "$SOURCE/hardware-configuration.nix" ]]; then
