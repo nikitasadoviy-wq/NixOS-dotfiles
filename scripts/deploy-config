@@ -23,7 +23,9 @@ for path in flake.nix flake.lock configuration.nix install.sh hosts modules over
 done
 
 mkdir -p "$TARGET"
-"${RSYNC[@]}" -a --delete \
+# Merge the rice into /etc/nixos without deleting files that are not
+# shipped by this repository (for example secrets.nix or local modules).
+"${RSYNC[@]}" -a \
   --exclude='/.git' \
   --exclude='/hardware-configuration.nix' \
   "$STAGE/" "$TARGET/"
