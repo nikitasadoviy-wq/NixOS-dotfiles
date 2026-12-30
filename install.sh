@@ -63,6 +63,17 @@ success() {
   printf '%b\n' "╚═══════════════════════════════════════════════════════════════════════╝"
 }
 
+detect_prime_bus_ids() {
+  info "Detecting graphics devices and generating PRIME Bus IDs..."
+
+  if command -v lspci >/dev/null 2>&1; then
+    bash ./scripts/detect-prime-bus-ids
+  else
+    warn "pciutils is not installed; obtaining lspci temporarily through Nix."
+    nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#pciutils -c bash ./scripts/detect-prime-bus-ids
+  fi
+}
+
 currentUser="${SUDO_USER:-$(logname 2>/dev/null || true)}"
 if [[ -z "$currentUser" ]]; then
   error "Cannot determine the original user. Run the installer from a regular user account."
@@ -283,6 +294,9 @@ open_variables() {
 
 selected_host="Singularity"
 info "Using host: $selected_host"
+
+# Detect hybrid graphics before evaluating the NixOS configuration.
+detect_prime_bus_ids || exit 1
 
 choose_drivers || exit 1
 
