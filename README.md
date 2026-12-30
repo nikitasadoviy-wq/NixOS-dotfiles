@@ -94,7 +94,7 @@ Before deploying this rice to a machine:
 3. Review the boot, disk, filesystem, encryption and installer settings. The boot module uses **Limine with UEFI**; it does not configure GRUB or systemd-boot.
 4. Understand what the installer will format or overwrite. Back up important data first.
 
-The installer generates `hardware-configuration.nix` for the target machine directly in `/etc/nixos`.
+The installer generates `hardware-configuration.nix` for the target machine directly in `/etc/nixos`. Existing files replaced during deployment are backed up under `/var/backups/nixos-dotfiles`; unrelated files in `/etc/nixos` are left untouched.
 
 ## Installation
 
