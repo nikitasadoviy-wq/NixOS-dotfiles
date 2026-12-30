@@ -322,15 +322,6 @@ info "Using host: $selected_host"
 
 choose_drivers || exit 1
 
-# PRIME is relevant only to NVIDIA. Other driver profiles must not fail
-# because the machine has multiple or otherwise ambiguous display adapters.
-selected_driver="$(sed -nE 's/^[[:space:]]*videoDriver[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$variables_file")"
-if [[ "$selected_driver" == "nvidia" ]]; then
-  detect_prime_bus_ids || exit 1
-else
-  printf '{ }\n' > ./modules/hardware/video/prime-bus-ids.nix
-fi
-
 sed -i -e "s/username = .*;/username = \"$currentUser\";/" "$variables_file"
 
 if ! read -r -p "Edit variables.nix for host: $selected_host? (Y/n): " edit_vars </dev/tty; then
@@ -339,6 +330,19 @@ if ! read -r -p "Edit variables.nix for host: $selected_host? (Y/n): " edit_vars
 fi
 if [[ ! "$edit_vars" =~ ^[nN]$ ]]; then
   open_variables || exit 1
+fi
+
+# Validate the final profile after any manual edits, then detect PRIME only
+# when the selected driver is NVIDIA.
+selected_driver="$(sed -nE 's/^[[:space:]]*videoDriver[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$variables_file")"
+if [[ -z "$selected_driver" || ! -f "./modules/hardware/video/$selected_driver.nix" || ! -f "./modules/hardware/video/profiles/$selected_driver/variables.nix" ]]; then
+  error "The selected GPU driver profile is incomplete or invalid: ${selected_driver:-empty}"
+  exit 1
+fi
+if [[ "$selected_driver" == "nvidia" ]]; then
+  detect_prime_bus_ids || exit 1
+else
+  printf '{ }\n' > ./modules/hardware/video/prime-bus-ids.nix
 fi
 
 info "Generating hardware configuration for host '$selected_host'..."
