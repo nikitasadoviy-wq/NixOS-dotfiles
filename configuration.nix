@@ -34,7 +34,6 @@ in
       # Hardware and desktop
       ./modules/hardware/video/${vars.videoDriver}.nix
       ./modules/desktop/hyprland
-      ./modules/desktop/plasma.nix
       ./modules/programs/browser/${vars.browser}
       ./modules/programs/terminal/kitty
       ./modules/programs/editor/${vars.editor}
@@ -52,5 +51,6 @@ in
       ./modules/programs/misc/tlp
       ./modules/programs/misc/lact
     ]
-    ++ lib.optional (vars.games == true) ./modules/core/games.nix;
+    ++ lib.optional (vars.games == true) ./modules/core/games.nix
+    ++ lib.optional (vars.enablePlasma == true) ./modules/desktop/plasma.nix;
 }
