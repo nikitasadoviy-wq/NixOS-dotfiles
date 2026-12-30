@@ -23,9 +23,10 @@ for path in flake.nix flake.lock configuration.nix install.sh hosts modules over
 done
 
 mkdir -p "$TARGET"
-# Merge the rice into /etc/nixos without deleting files that are not
-# shipped by this repository (for example secrets.nix or local modules).
-"${RSYNC[@]}" -a \
+# Merge the rice into /etc/nixos without deleting unrelated files.
+# Back up any existing same-path file before replacing it.
+BACKUP_DIR="$TARGET/.nixos-dotfiles-backup/$(date -u +%Y%m%dT%H%M%SZ)-$"
+"${RSYNC[@]}" -a --backup --backup-dir="$BACKUP_DIR" \
   --exclude='/.git' \
   --exclude='/hardware-configuration.nix' \
   "$STAGE/" "$TARGET/"
