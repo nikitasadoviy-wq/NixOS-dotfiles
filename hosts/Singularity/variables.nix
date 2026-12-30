@@ -15,6 +15,7 @@
   fileManager = "nemo"; # nemo, thunar, superfile, yazi, lf
   shell = "zsh"; # bash, zsh
   games = true; # Enable/Disable gaming module
+  enablePlasma = true; # Optional KDE Plasma session for testing/troubleshooting
 
   # Hardware
   hostname = "Singularity";
