@@ -8,40 +8,44 @@ let
   driverVars = import ./profiles/nvidia/variables.nix;
 in
 {
-  environment.sessionVariables = lib.optionalAttrs config.programs.hyprland.enable {
-    GBM_BACKEND = "nvidia-drm";
-    WLR_NO_HARDWARE_CURSORS = "1";
-    LIBVA_DRIVER_NAME = "nvidia";
-    __GLX_VENDOR_LIBRARY_NAME = "nvidia";
-    # MOZ_DISABLE_RDD_SANDBOX = 1; # Potential security risk
+  # Keep the AMD iGPU as the default renderer and use NVIDIA only for
+  # applications explicitly launched through `nvidia-offload`.
+  services.xserver.videoDrivers = [ "nvidia" ];
 
-    __GL_GSYNC_ALLOWED = "1"; # GSync
-    __GL_VRR_ALLOWED = "1"; # VRR
-    __GL_MaxFramesAllowed = "1"; # Reduces input lag
-  };
-
-  # Load nvidia driver for Xorg and Wayland
-  services.xserver.videoDrivers = [ "nvidia" ]; # or "nvidiaLegacy470", etc.
   boot.kernelParams = lib.optionals (lib.elem "nvidia" config.services.xserver.videoDrivers) [
     "nvidia-drm.modeset=1"
     "nvidia_drm.fbdev=1"
 
     "nvidia.NVreg_RegistryDwords=RmEnableAggressiveVblank=1" # Experimental: reduce latency
   ];
+
   hardware = {
     nvidia = {
       open = false;
       # nvidiaPersistenced = true;
       nvidiaSettings = false;
-      powerManagement.enable = true; # Fixes sleep/suspend
-
-      modesetting.enable = true; # Modesetting is required.
+      powerManagement.enable = true; # Preserve VRAM across suspend/resume
+      modesetting.enable = true;
 
       package = config.boot.kernelPackages.nvidiaPackages.${driverVars.channel};
+
+      prime = {
+        # Lenovo IdeaPad Gaming 3 15ACH6:
+        # AMD Cezanne iGPU = 0000:06:00.0
+        # NVIDIA RTX 2050 = 0000:01:00.0
+        # NixOS PRIME Bus IDs use PCI:bus@domain:device:function.
+        amdgpuBusId = "PCI:6@0:0:0";
+        nvidiaBusId = "PCI:1@0:0:0";
+
+        offload = {
+          enable = true;
+          enableOffloadCmd = true;
+        };
+      };
     };
+
     graphics = {
       enable = true;
-      # NVIDIA package selection is controlled by this profile's variables.nix.
       enable32Bit = true;
       extraPackages = with pkgs; [
         nvidia-vaapi-driver
@@ -50,6 +54,7 @@ in
       ];
     };
   };
+
   nixpkgs.config = {
     nvidia.acceptLicense = true;
     allowUnfreePredicate =
