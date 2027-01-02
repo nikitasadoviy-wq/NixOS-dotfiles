@@ -40,8 +40,7 @@ if ! id "$target_user" >/dev/null 2>&1 || [[ ! -d "$target_home" ]]; then
 fi
 
 user_group="$(id -gn "$target_user")"
-ssh_keygen="$(command -v ssh-keygen)"
-if [[ -z "$ssh_keygen" ]]; then
+if ! ssh_keygen="$(command -v ssh-keygen)"; then
   echo "OpenSSH tools are unavailable." >&2
   exit 1
 fi
