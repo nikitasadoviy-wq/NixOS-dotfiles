@@ -422,14 +422,21 @@ else
 fi
 
 info "Generating hardware configuration for host '$selected_host'..."
-hardware_tmp="$(mktemp)"
+hardware_tmp="$(mktemp /etc/nixos/hardware-configuration.nix.XXXXXX)"
 if ! sudo nixos-generate-config --show-hardware-config | sudo tee "$hardware_tmp" >/dev/null; then
   sudo rm -f "$hardware_tmp"
   error "Failed to generate hardware configuration for this machine."
   exit 1
 fi
-sudo chown "$currentUser:$user_group" "$hardware_tmp"
-mv "$hardware_tmp" "./hardware-configuration.nix"
+if [[ -f ./hardware-configuration.nix ]]; then
+  hardware_backup_dir="/var/backups/nixos-dotfiles"
+  hardware_backup="$hardware_backup_dir/hardware-configuration-$(date -u +%Y%m%dT%H%M%SZ).nix"
+  install -d -m 0700 "$hardware_backup_dir"
+  cp -a ./hardware-configuration.nix "$hardware_backup"
+  info "Previous hardware configuration backed up to $hardware_backup"
+fi
+chown "$currentUser:$user_group" "$hardware_tmp"
+mv -f "$hardware_tmp" ./hardware-configuration.nix
 chown "$currentUser:$user_group" /etc/nixos
 
 info "Building NixOS configuration for host: $selected_host"
@@ -437,9 +444,13 @@ if sudo nixos-rebuild boot --flake "/etc/nixos#$selected_host"; then
   echo
   setup_github_ssh || warn "GitHub SSH setup was skipped or failed; you can configure it later."
   echo
-  info "Set a local password for $currentUser"
-  if ! passwd "$currentUser"; then
-    warn "Could not set the password. Run 'passwd' before rebooting."
+  read -r -p "Change the local password for $currentUser now? (y/N): " change_password
+  if [[ "$change_password" =~ ^[yY]$ ]]; then
+    if ! passwd "$currentUser"; then
+      warn "Could not change the password."
+    fi
+  else
+    info "Keeping the current local password."
   fi
   echo
   success
