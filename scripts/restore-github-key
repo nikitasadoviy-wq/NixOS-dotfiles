@@ -162,17 +162,15 @@ printf 'Host github.com\n  IdentityFile "%s"\n  IdentitiesOnly yes\n  AddKeysToA
 install -m 0600 -o "$target_user" -g "$user_group" "$work_dir/github.conf" "$github_config"
 
 user_config="$ssh_dir/config"
-if ! grep -Fqx 'Include ~/.ssh/config.d/*.conf' "$user_config" 2>/dev/null; then
-  config_tmp="$(mktemp "$ssh_dir/config.XXXXXX")"
-  {
-    printf 'Include ~/.ssh/config.d/*.conf\n'
-    if [[ -f "$user_config" ]]; then
-      cat "$user_config"
-    fi
-  } > "$config_tmp"
-  install -m 0600 -o "$target_user" -g "$user_group" "$config_tmp" "$user_config"
-  rm -f "$config_tmp"
-fi
+config_tmp="$(mktemp "$ssh_dir/config.XXXXXX")"
+{
+  printf 'Include ~/.ssh/config.d/*.conf\n'
+  if [[ -f "$user_config" ]]; then
+    awk '$0 != "Include ~/.ssh/config.d/*.conf" { print }' "$user_config"
+  fi
+} > "$config_tmp"
+install -m 0600 -o "$target_user" -g "$user_group" "$config_tmp" "$user_config"
+rm -f "$config_tmp"
 
 chown "$target_user:$user_group" "$ssh_dir" "$private_target" "$public_target" "$user_config"
 chmod 0700 "$ssh_dir"
