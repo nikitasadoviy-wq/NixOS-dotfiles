@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if [[ $# -ne 2 ]]; then
+  echo "Usage: restore-github-key <username> <home-directory>" >&2
+  exit 2
+fi
+
+target_user="$1"
+target_home="$2"
+ssh_dir="$target_home/.ssh"
+backup_url="https://raw.githubusercontent.com/nikitasadoviy-wq/ssh-recovery/main/ssh-backup.zip.age"
+work_dir="$(mktemp -d)"
+mount_dir=""
+mounted_by_us=0
+candidate_mount=""
+
+cleanup() {
+  if [[ "$mounted_by_us" == "1" && -n "$mount_dir" ]]; then
+    umount "$mount_dir" 2>/dev/null || true
+  fi
+  if [[ -n "$candidate_mount" && -d "$candidate_mount" ]]; then
+    rmdir "$candidate_mount" 2>/dev/null || true
+  fi
+  if [[ "$mounted_by_us" == "1" && -n "$mount_dir" && -d "$mount_dir" ]]; then
+    rmdir "$mount_dir" 2>/dev/null || true
+  fi
+  rm -rf "$work_dir"
+}
+trap cleanup EXIT
+
+if [[ $EUID -ne 0 ]]; then
+  echo "This recovery helper must run as root from the rice installer." >&2
+  exit 1
+fi
+
+if ! id "$target_user" >/dev/null 2>&1 || [[ ! -d "$target_home" ]]; then
+  echo "The target user or home directory does not exist." >&2
+  exit 1
+fi
+
+user_group="$(id -gn "$target_user")"
+ssh_keygen="$(command -v ssh-keygen)"
+if [[ -z "$ssh_keygen" ]]; then
+  echo "OpenSSH tools are unavailable." >&2
+  exit 1
+fi
+
+echo
+echo "USB partitions detected:"
+mapfile -t usb_parts < <(lsblk -rpn -o NAME,TYPE,RM,TRAN | awk '$2 == "part" && ($3 == "1" || $4 == "usb") { print $1 }')
+
+identity_file=""
+if (( ${#usb_parts[@]} > 0 )); then
+  for i in "${!usb_parts[@]}"; do
+    printf '  %d) %s\n' "$((i + 1))" "${usb_parts[$i]}"
+  done
+  echo "  m) Enter identity.txt path manually"
+  read -r -p "Choose USB partition [1-${#usb_parts[@]}/m]: " usb_choice </dev/tty
+
+  if [[ "$usb_choice" =~ ^[0-9]+$ ]] && (( usb_choice >= 1 && usb_choice <= ${#usb_parts[@]} )); then
+    usb_device="${usb_parts[$((usb_choice - 1))]}"
+    candidate_mount="$(mktemp -d /mnt/github-key-recovery.XXXXXX)"
+    existing_mount="$(findmnt -rn -S "$usb_device" -o TARGET | head -n1 || true)"
+    if [[ -n "$existing_mount" ]]; then
+      rmdir "$candidate_mount"
+      candidate_mount=""
+      mount_dir="$existing_mount"
+    else
+      mount_dir="$candidate_mount"
+      if ! mount -o ro "$usb_device" "$mount_dir"; then
+        echo "Could not mount $usb_device. Check its filesystem and try again." >&2
+        exit 1
+      fi
+      mounted_by_us=1
+    fi
+    identity_file="$(find "$mount_dir" -type f -name identity.txt -print -quit)"
+  elif [[ "$usb_choice" == "m" || "$usb_choice" == "M" ]]; then
+    read -r -p "Full path to identity.txt: " identity_file </dev/tty
+  else
+    echo "Invalid USB selection." >&2
+    exit 1
+  fi
+else
+  echo "No USB partition was detected."
+  read -r -p "Full path to identity.txt (or press Enter to cancel): " identity_file </dev/tty
+fi
+
+if [[ -z "$identity_file" || ! -f "$identity_file" ]]; then
+  echo "identity.txt was not found. GitHub key recovery cancelled." >&2
+  exit 1
+fi
+
+encrypted_file="$work_dir/ssh-backup.zip.age"
+archive_file="$work_dir/ssh-backup.zip"
+extract_dir="$work_dir/extracted"
+mkdir -p "$extract_dir"
+
+echo "Downloading encrypted GitHub key backup..."
+curl --fail --location --silent --show-error --retry 3 "$backup_url" --output "$encrypted_file"
+
+echo "Decrypting backup with age..."
+age --decrypt --identity "$identity_file" --output "$archive_file" "$encrypted_file"
+
+echo "Extracting encrypted archive..."
+unzip -q "$archive_file" -d "$extract_dir"
+
+private_source="$(find "$extract_dir" -type f -name id_ed25519_github -print -quit)"
+public_source="$(find "$extract_dir" -type f -name id_ed25519_github.pub -print -quit)"
+if [[ -z "$private_source" || -z "$public_source" ]]; then
+  echo "The archive does not contain the expected GitHub ED25519 key pair." >&2
+  exit 1
+fi
+
+# Verify that the private key is readable and matches the public ED25519 key.
+public_info="$("$ssh_keygen" -lf "$public_source" 2>/dev/null)" || {
+  echo "The archived public key is invalid." >&2
+  exit 1
+}
+if [[ "$public_info" != *"(ED25519)"* ]]; then
+  echo "The archived public key is not ED25519." >&2
+  exit 1
+fi
+
+private_public="$("$ssh_keygen" -y -f "$private_source" | awk '{print $1 " " $2}')"
+public_key="$(awk '{print $1 " " $2}' "$public_source")"
+if [[ -z "$private_public" || "$private_public" != "$public_key" ]]; then
+  echo "The archived private and public keys do not match." >&2
+  exit 1
+fi
+
+install -d -m 0700 -o "$target_user" -g "$user_group" "$ssh_dir"
+private_target="$ssh_dir/id_ed25519_github"
+public_target="$private_target.pub"
+
+if [[ -e "$private_target" || -e "$public_target" ]]; then
+  echo "A GitHub key with the target name already exists."
+  read -r -p "Replace both key files? (y/N): " replace_choice </dev/tty
+  if [[ ! "$replace_choice" =~ ^[yY]$ ]]; then
+    echo "Existing key was preserved; recovery cancelled." >&2
+    exit 1
+  fi
+fi
+
+# Stage and validate both files before placing them in ~/.ssh.
+install -m 0600 "$private_source" "$work_dir/id_ed25519_github"
+install -m 0644 "$public_source" "$work_dir/id_ed25519_github.pub"
+chown "$target_user:$user_group" "$work_dir/id_ed25519_github" "$work_dir/id_ed25519_github.pub"
+install -m 0600 -o "$target_user" -g "$user_group" "$work_dir/id_ed25519_github" "$private_target"
+install -m 0644 -o "$target_user" -g "$user_group" "$work_dir/id_ed25519_github.pub" "$public_target"
+
+config_dir="$ssh_dir/config.d"
+install -d -m 0700 -o "$target_user" -g "$user_group" "$config_dir"
+github_config="$config_dir/90-github-recovery.conf"
+if [[ -e "$github_config" ]]; then
+  suffix=1
+  while [[ -e "$config_dir/90-github-recovery-$suffix.conf" ]]; do
+    suffix=$((suffix + 1))
+  done
+  github_config="$config_dir/90-github-recovery-$suffix.conf"
+fi
+printf 'Host github.com\n  IdentityFile "%s"\n  IdentitiesOnly yes\n  AddKeysToAgent yes\n' "$private_target" > "$work_dir/github.conf"
+install -m 0600 -o "$target_user" -g "$user_group" "$work_dir/github.conf" "$github_config"
+
+user_config="$ssh_dir/config"
+if ! grep -Fqx 'Include ~/.ssh/config.d/*.conf' "$user_config" 2>/dev/null; then
+  config_tmp="$(mktemp "$ssh_dir/config.XXXXXX")"
+  {
+    printf 'Include ~/.ssh/config.d/*.conf\n'
+    if [[ -f "$user_config" ]]; then
+      cat "$user_config"
+    fi
+  } > "$config_tmp"
+  install -m 0600 -o "$target_user" -g "$user_group" "$config_tmp" "$user_config"
+  rm -f "$config_tmp"
+fi
+
+chown "$target_user:$user_group" "$ssh_dir" "$private_target" "$public_target" "$user_config"
+chmod 0700 "$ssh_dir"
+chmod 0600 "$private_target" "$user_config"
+
+echo
+echo "GitHub ED25519 key pair restored successfully."
+echo "Private key: $private_target"
+echo "Public key:  $public_target"
+echo "The original identity.txt was not copied to the system."
+echo "known_hosts and the Windows SSH config were intentionally not restored."
