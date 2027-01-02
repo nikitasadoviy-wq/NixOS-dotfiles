@@ -12,6 +12,9 @@
         };
         themeFile = "Catppuccin-Mocha";
         settings = {
+          # Use the native Wayland backend; do not fall back to X11.
+          linux_display_server = "wayland";
+
           # shell = "${getExe pkgs.tmux}";
 
           cursor_trail = 3; # Fancy cursor movements
