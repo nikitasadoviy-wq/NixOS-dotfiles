@@ -132,6 +132,11 @@ if [[ -z "$private_source" || -z "$public_source" ]]; then
   exit 1
 fi
 
+# ZIP extraction may assign permissive default modes. Restrict the private key
+# before ssh-keygen reads it, otherwise OpenSSH rejects it as unprotected.
+chmod 0600 "$private_source"
+chmod 0644 "$public_source"
+
 # Verify that the private key is readable and matches the public ED25519 key.
 public_info="$("$ssh_keygen" -lf "$public_source" 2>/dev/null)" || {
   echo "The archived public key is invalid." >&2
