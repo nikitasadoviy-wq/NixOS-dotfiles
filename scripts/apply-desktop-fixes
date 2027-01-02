@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Apply the tested desktop fixes without Git, SSH, passwords, or tokens.
+# Run as the normal user from any directory.
+
+if [[ ${EUID} -eq 0 ]]; then
+  echo "Run this script as your regular user, without sudo." >&2
+  exit 1
+fi
+
+ROOT="/etc/nixos"
+REV="77f758c3e48c20ea0ccb0d3fe1ea396d32af314d"
+BASE="https://raw.githubusercontent.com/nikitasadoviy-wq/NixOS-dotfiles/${REV}"
+FILES=(
+  "modules/desktop/plasma.nix"
+  "modules/programs/terminal/kitty/default.nix"
+)
+
+if [[ ! -f "${ROOT}/flake.nix" || ! -d "${ROOT}/modules" ]]; then
+  echo "Cannot find the active rice at ${ROOT}." >&2
+  exit 1
+fi
+
+if ! command -v curl >/dev/null 2>&1; then
+  echo "curl is not available. Run this script inside 'nix shell nixpkgs#curl'." >&2
+  exit 1
+fi
+
+TMP="$(mktemp -d)"
+BACKUP="/var/backups/nixos-dotfiles/desktop-fixes-$(date +%Y%m%d-%H%M%S)-$$"
+cleanup() {
+  rm -rf "${TMP}"
+}
+trap cleanup EXIT
+
+echo "Downloading the Plasma and Kitty fixes over HTTPS..."
+for file in "${FILES[@]}"; do
+  mkdir -p "${TMP}/$(dirname "${file}")"
+  curl --fail --silent --show-error --location --retry 2 \
+    "${BASE}/${file}" -o "${TMP}/${file}"
+done
+
+grep -Fq 'qt.enable = lib.mkForce false;' "${TMP}/modules/desktop/plasma.nix"
+grep -Fq 'linux_display_server = "wayland";' \
+  "${TMP}/modules/programs/terminal/kitty/default.nix"
+
+echo "Creating backups..."
+for file in "${FILES[@]}"; do
+  if [[ ! -f "${ROOT}/${file}" ]]; then
+    echo "Missing active config file: ${ROOT}/${file}" >&2
+    exit 1
+  fi
+  sudo install -d -m 0700 "${BACKUP}/$(dirname "${file}")"
+  sudo cp -a "${ROOT}/${file}" "${BACKUP}/${file}"
+done
+
+restore_files() {
+  echo "Restoring the previous configuration files..."
+  local file
+  for file in "${FILES[@]}"; do
+    sudo cp -a "${BACKUP}/${file}" "${ROOT}/${file}" || true
+  done
+  echo "Backup: ${BACKUP}"
+}
+
+echo "Installing the fixes..."
+for file in "${FILES[@]}"; do
+  uid="$(stat -c '%u' "${ROOT}/${file}")"
+  gid="$(stat -c '%g' "${ROOT}/${file}")"
+  if ! sudo install -m 0644 -o "${uid}" -g "${gid}" \
+    "${TMP}/${file}" "${ROOT}/${file}"; then
+    restore_files
+    exit 1
+  fi
+done
+
+echo "Rebuilding NixOS..."
+if sudo nixos-rebuild switch; then
+  echo
+  echo "Desktop fixes applied successfully."
+  echo "Log out to SDDM, then test Plasma and Hyprland."
+  echo "Backup: ${BACKUP}"
+else
+  echo
+  echo "NixOS rebuild failed. Restoring the previous config files." >&2
+  restore_files
+  exit 1
+fi
