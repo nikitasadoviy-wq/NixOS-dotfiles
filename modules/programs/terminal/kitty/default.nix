@@ -12,10 +12,6 @@
         };
         themeFile = "Catppuccin-Mocha";
         settings = {
-          # Use XWayland as a fallback while diagnosing the Wayland/GLFW
-          # startup failure. Can be returned to "auto" after the GPU path is fixed.
-          linux_display_server = "x11";
-
           # shell = "${getExe pkgs.tmux}";
 
           cursor_trail = 3; # Fancy cursor movements
