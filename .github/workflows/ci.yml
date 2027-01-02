@@ -43,6 +43,7 @@ jobs:
           bash -n install.sh
           bash -n scripts/deploy-config
           bash -n scripts/detect-prime-bus-ids
+          bash -n scripts/restore-github-ssh
           while IFS= read -r -d '' file; do
             echo "Checking $file"
             bash -n "$file"
