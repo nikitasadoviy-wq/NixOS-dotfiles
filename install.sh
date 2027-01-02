@@ -430,8 +430,9 @@ if ! sudo nixos-generate-config --show-hardware-config | sudo tee "$hardware_tmp
 fi
 if [[ -f ./hardware-configuration.nix ]]; then
   hardware_backup_dir="/var/backups/nixos-dotfiles"
-  hardware_backup="$hardware_backup_dir/hardware-configuration-$(date -u +%Y%m%dT%H%M%SZ).nix"
+  hardware_backup=""
   install -d -m 0700 "$hardware_backup_dir"
+  hardware_backup="$(mktemp "$hardware_backup_dir/hardware-configuration.XXXXXX.nix")"
   cp -a ./hardware-configuration.nix "$hardware_backup"
   info "Previous hardware configuration backed up to $hardware_backup"
 fi
