@@ -102,7 +102,35 @@ setup_github_ssh() {
   local candidate selected_index
   local -a discovered_keys=()
 
-  info "GitHub SSH authentication (RSA 4096)"
+  local setup_choice
+
+  info "GitHub SSH setup"
+  echo "  1) Restore encrypted SSH backup from USB"
+  echo "  2) Configure or generate a new RSA 4096 key"
+  echo "  3) Skip SSH setup"
+  read -r -p "Choose SSH setup [1/2/3, default 1]: " setup_choice
+  setup_choice="${setup_choice:-1}"
+
+  case "$setup_choice" in
+    1)
+      if ! nix-shell -p curl age unzip util-linux openssh --run "bash ./scripts/restore-github-ssh '$currentUser' '$user_home'"; then
+        error "SSH backup recovery failed."
+        return 1
+      fi
+      return 0
+      ;;
+    2)
+      info "GitHub SSH authentication (RSA 4096)"
+      ;;
+    3)
+      info "Skipping GitHub SSH setup."
+      return 0
+      ;;
+    *)
+      error "Invalid SSH setup choice."
+      return 1
+      ;;
+  esac
 
   if ! openssh_path="$(nix --extra-experimental-features 'nix-command flakes' build --no-link --print-out-paths nixpkgs#openssh)"; then
     error "Could not obtain OpenSSH tools from Nix."
