@@ -105,15 +105,15 @@ setup_github_ssh() {
   local setup_choice
 
   info "GitHub SSH setup"
-  echo "  1) Restore encrypted SSH backup from USB"
-  echo "  2) Configure or generate a new RSA 4096 key"
+  echo "  1) Restore encrypted GitHub ED25519 key from USB"
+  echo "  2) Configure or generate a new RSA 4096 GitHub key"
   echo "  3) Skip SSH setup"
-  read -r -p "Choose SSH setup [1/2/3, default 1]: " setup_choice
-  setup_choice="${setup_choice:-1}"
+  read -r -p "Choose SSH setup [1/2/3, default 3]: " setup_choice
+  setup_choice="${setup_choice:-3}"
 
   case "$setup_choice" in
     1)
-      if ! nix-shell -p curl age unzip util-linux openssh --run "bash ./scripts/restore-github-ssh '$currentUser' '$user_home'"; then
+      if ! nix-shell -p curl age unzip util-linux openssh --run "bash ./scripts/restore-github-key '$currentUser' '$user_home'"; then
         error "SSH backup recovery failed."
         return 1
       fi
