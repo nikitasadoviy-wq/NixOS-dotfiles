@@ -14,8 +14,22 @@ work_dir="$(mktemp -d)"
 mount_dir=""
 mounted_by_us=0
 candidate_mount=""
+commit_started=0
+had_private=0
+had_public=0
+had_github_config=0
+had_user_config=0
 
 cleanup() {
+  local status=$?
+  trap - EXIT
+  if (( status != 0 && commit_started == 1 )); then
+    echo "Recovery failed while installing files; restoring the previous SSH state..." >&2
+    if (( had_private )); then rm -f "$private_target"; cp -a "$work_dir/old-private" "$private_target" 2>/dev/null || true; else [[ -z "${private_target:-}" ]] || rm -f "$private_target"; fi
+    if (( had_public )); then rm -f "$public_target"; cp -a "$work_dir/old-public" "$public_target" 2>/dev/null || true; else [[ -z "${public_target:-}" ]] || rm -f "$public_target"; fi
+    if (( had_github_config )); then rm -f "$github_config"; cp -a "$work_dir/old-github-config" "$github_config" 2>/dev/null || true; else [[ -z "${github_config:-}" ]] || rm -f "$github_config"; fi
+    if (( had_user_config )); then rm -f "$user_config"; cp -a "$work_dir/old-user-config" "$user_config" 2>/dev/null || true; else [[ -z "${user_config:-}" ]] || rm -f "$user_config"; fi
+  fi
   if [[ "$mounted_by_us" == "1" && -n "$mount_dir" ]]; then
     umount "$mount_dir" 2>/dev/null || true
   fi
@@ -26,6 +40,7 @@ cleanup() {
     rmdir "$mount_dir" 2>/dev/null || true
   fi
   rm -rf "$work_dir"
+  exit "$status"
 }
 trap cleanup EXIT
 
@@ -40,7 +55,7 @@ if ! id "$target_user" >/dev/null 2>&1 || [[ ! -d "$target_home" ]]; then
 fi
 
 user_group="$(id -gn "$target_user")"
-if ! ssh_keygen="$(command -v ssh-keygen)"; then
+if ! ssh_keygen="$(command -v ssh-keygen)" || ! ssh_bin="$(command -v ssh)"; then
   echo "OpenSSH tools are unavailable." >&2
   exit 1
 fi
@@ -67,7 +82,7 @@ if (( ${#usb_parts[@]} > 0 )); then
       mount_dir="$existing_mount"
     else
       mount_dir="$candidate_mount"
-      if ! mount -o ro "$usb_device" "$mount_dir"; then
+      if ! mount -o ro,nosuid,nodev,noexec "$usb_device" "$mount_dir"; then
         echo "Could not mount $usb_device. Check its filesystem and try again." >&2
         exit 1
       fi
@@ -83,6 +98,12 @@ if (( ${#usb_parts[@]} > 0 )); then
 else
   echo "No USB partition was detected."
   read -r -p "Full path to identity.txt (or press Enter to cancel): " identity_file </dev/tty
+fi
+
+if [[ "$identity_file" == "~/"* ]]; then
+  identity_file="$target_home/${identity_file#~/}"
+elif [[ "$identity_file" == "~" ]]; then
+  identity_file="$target_home"
 fi
 
 if [[ -z "$identity_file" || ! -f "$identity_file" ]]; then
@@ -131,8 +152,10 @@ fi
 install -d -m 0700 -o "$target_user" -g "$user_group" "$ssh_dir"
 private_target="$ssh_dir/id_ed25519_github"
 public_target="$private_target.pub"
+config_dir="$ssh_dir/config.d"
+user_config="$ssh_dir/config"
 
-if [[ -e "$private_target" || -e "$public_target" ]]; then
+if [[ -e "$private_target" || -L "$private_target" || -e "$public_target" || -L "$public_target" ]]; then
   echo "A GitHub key with the target name already exists."
   read -r -p "Replace both key files? (y/N): " replace_choice </dev/tty
   if [[ ! "$replace_choice" =~ ^[yY]$ ]]; then
@@ -141,27 +164,25 @@ if [[ -e "$private_target" || -e "$public_target" ]]; then
   fi
 fi
 
-# Stage and validate both files before placing them in ~/.ssh.
+install -d -m 0700 -o "$target_user" -g "$user_group" "$config_dir"
+
+# Prepare every new file before touching the current SSH configuration.
 install -m 0600 "$private_source" "$work_dir/id_ed25519_github"
 install -m 0644 "$public_source" "$work_dir/id_ed25519_github.pub"
 chown "$target_user:$user_group" "$work_dir/id_ed25519_github" "$work_dir/id_ed25519_github.pub"
-install -m 0600 -o "$target_user" -g "$user_group" "$work_dir/id_ed25519_github" "$private_target"
-install -m 0644 -o "$target_user" -g "$user_group" "$work_dir/id_ed25519_github.pub" "$public_target"
 
-config_dir="$ssh_dir/config.d"
-install -d -m 0700 -o "$target_user" -g "$user_group" "$config_dir"
 github_config="$config_dir/90-github-recovery.conf"
-if [[ -e "$github_config" ]]; then
-  suffix=1
-  while [[ -e "$config_dir/90-github-recovery-$suffix.conf" ]]; do
-    suffix=$((suffix + 1))
-  done
-  github_config="$config_dir/90-github-recovery-$suffix.conf"
+if [[ -e "$github_config" || -L "$github_config" ]]; then
+  if ! head -n 1 "$github_config" 2>/dev/null | grep -qx '# Managed by NixOS-dotfiles GitHub key recovery'; then
+    suffix=1
+    while [[ -e "$config_dir/90-github-recovery-$suffix.conf" || -L "$config_dir/90-github-recovery-$suffix.conf" ]]; do
+      suffix=$((suffix + 1))
+    done
+    github_config="$config_dir/90-github-recovery-$suffix.conf"
+  fi
 fi
-printf 'Host github.com\n  IdentityFile "%s"\n  IdentitiesOnly yes\n  AddKeysToAgent yes\n' "$private_target" > "$work_dir/github.conf"
-install -m 0600 -o "$target_user" -g "$user_group" "$work_dir/github.conf" "$github_config"
+printf '# Managed by NixOS-dotfiles GitHub key recovery\nHost github.com\n  IdentityFile "%s"\n  IdentitiesOnly yes\n  AddKeysToAgent yes\n' "$private_target" > "$work_dir/github.conf"
 
-user_config="$ssh_dir/config"
 config_tmp="$(mktemp "$ssh_dir/config.XXXXXX")"
 {
   printf 'Include ~/.ssh/config.d/*.conf\n'
@@ -169,12 +190,39 @@ config_tmp="$(mktemp "$ssh_dir/config.XXXXXX")"
     awk '$0 != "Include ~/.ssh/config.d/*.conf" { print }' "$user_config"
   fi
 } > "$config_tmp"
-install -m 0600 -o "$target_user" -g "$user_group" "$config_tmp" "$user_config"
-rm -f "$config_tmp"
+chown "$target_user:$user_group" "$config_tmp"
+chmod 0600 "$config_tmp"
 
-chown "$target_user:$user_group" "$ssh_dir" "$private_target" "$public_target" "$user_config"
+private_tmp="$(mktemp "$ssh_dir/.id_ed25519_github.XXXXXX")"
+public_tmp="$(mktemp "$ssh_dir/.id_ed25519_github.pub.XXXXXX")"
+github_tmp="$(mktemp "$config_dir/.github-recovery.XXXXXX")"
+install -m 0600 -o "$target_user" -g "$user_group" "$work_dir/id_ed25519_github" "$private_tmp"
+install -m 0644 -o "$target_user" -g "$user_group" "$work_dir/id_ed25519_github.pub" "$public_tmp"
+install -m 0600 -o "$target_user" -g "$user_group" "$work_dir/github.conf" "$github_tmp"
+
+# Save the previous files so any failed install or config validation can roll back.
+if [[ -e "$private_target" || -L "$private_target" ]]; then cp -a "$private_target" "$work_dir/old-private"; had_private=1; fi
+if [[ -e "$public_target" || -L "$public_target" ]]; then cp -a "$public_target" "$work_dir/old-public"; had_public=1; fi
+if [[ -e "$github_config" || -L "$github_config" ]]; then cp -a "$github_config" "$work_dir/old-github-config"; had_github_config=1; fi
+if [[ -e "$user_config" || -L "$user_config" ]]; then cp -a "$user_config" "$work_dir/old-user-config"; had_user_config=1; fi
+
+commit_started=1
+mv -f "$private_tmp" "$private_target"
+mv -f "$public_tmp" "$public_target"
+mv -f "$github_tmp" "$github_config"
+mv -f "$config_tmp" "$user_config"
+
+if ! sudo -u "$target_user" env HOME="$target_home" "$ssh_bin" -G -F "$user_config" github.com >/dev/null; then
+  echo "The resulting SSH configuration is invalid; rolling back." >&2
+  exit 1
+fi
+
 chmod 0700 "$ssh_dir"
-chmod 0600 "$private_target" "$user_config"
+chmod 0700 "$config_dir"
+chmod 0600 "$private_target" "$user_config" "$github_config"
+chmod 0644 "$public_target"
+chown "$target_user:$user_group" "$ssh_dir" "$config_dir" "$private_target" "$public_target" "$user_config" "$github_config"
+commit_started=0
 
 echo
 echo "GitHub ED25519 key pair restored successfully."

@@ -49,6 +49,11 @@ jobs:
             bash -n "$file"
           done < <(find . -type f -name '*.sh' -not -path './.git/*' -print0)
 
+      - name: Check shell scripts with ShellCheck
+        run: |
+          nix shell nixpkgs#shellcheck -c shellcheck --severity=error \
+            install.sh scripts/deploy-config scripts/detect-prime-bus-ids scripts/restore-github-key
+
       - name: Test deployment preserves local files and backs up replacements
         shell: bash
         run: |
