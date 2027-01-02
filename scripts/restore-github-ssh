@@ -46,11 +46,13 @@ if (( ${#usb_parts[@]} > 0 )); then
 
   if [[ "$usb_choice" =~ ^[0-9]+$ ]] && (( usb_choice >= 1 && usb_choice <= ${#usb_parts[@]} )); then
     usb_device="${usb_parts[$((usb_choice - 1))]}"
-    mount_dir="$(mktemp -d /mnt/ssh-recovery.XXXXXX)"
+    candidate_mount="$(mktemp -d /mnt/ssh-recovery.XXXXXX)"
     existing_mount="$(findmnt -rn -S "$usb_device" -o TARGET | head -n1 || true)"
     if [[ -n "$existing_mount" ]]; then
+      rmdir "$candidate_mount"
       mount_dir="$existing_mount"
     else
+      mount_dir="$candidate_mount"
       if ! mount -o ro "$usb_device" "$mount_dir"; then
         echo "Could not mount $usb_device. Check its filesystem and try again." >&2
         exit 1
