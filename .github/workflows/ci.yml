@@ -44,6 +44,7 @@ jobs:
           bash -n scripts/deploy-config
           bash -n scripts/detect-prime-bus-ids
           bash -n scripts/restore-github-key
+          bash -n scripts/apply-desktop-fixes
           while IFS= read -r -d '' file; do
             echo "Checking $file"
             bash -n "$file"
@@ -52,7 +53,7 @@ jobs:
       - name: Check shell scripts with ShellCheck
         run: |
           nix shell nixpkgs#shellcheck -c shellcheck --severity=error \
-            install.sh scripts/deploy-config scripts/detect-prime-bus-ids scripts/restore-github-key
+            install.sh scripts/deploy-config scripts/detect-prime-bus-ids scripts/restore-github-key scripts/apply-desktop-fixes
 
       - name: Test deployment preserves local files and backs up replacements
         shell: bash
