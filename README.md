@@ -108,7 +108,7 @@ cd NixOS-dotfiles
 ./install.sh
 ```
 
-The installer deploys only the NixOS rice into `/etc/nixos`; the source checkout is not copied there. `configuration.nix` and the flake live at the root of `/etc/nixos`, while the machine-generated `hardware-configuration.nix` is kept at that same root. The project currently ships one host profile: `Singularity`, with Hyprland as the primary session and an optional KDE Plasma 6 session controlled by `enablePlasma`. SDDM is the login manager. After the rebuild, the installer offers to use an existing RSA SSH key or generate a new RSA 4096-bit key for GitHub.
+The installer deploys only the NixOS rice into `/etc/nixos`; the source checkout is not copied there. `configuration.nix` and the flake live at the root of `/etc/nixos`, while the machine-generated `hardware-configuration.nix` is kept at that same root. The project currently ships one host profile: `Singularity`, with Hyprland as the primary session and an optional KDE Plasma 6 session controlled by `enablePlasma`. SDDM is the login manager. After the rebuild, the installer offers three GitHub SSH options: restore the encrypted ED25519 backup from a USB drive, configure or generate an RSA 4096-bit key, or skip SSH setup. Recovery temporarily obtains `curl`, `age`, `unzip`, `util-linux` and OpenSSH through `nix-shell`; the `identity.txt` decryption key stays on your USB drive and is never copied into the system.
 
 
 ## Evaluate and build a host
