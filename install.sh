@@ -113,7 +113,9 @@ setup_github_ssh() {
 
   case "$setup_choice" in
     1)
-      if ! nix-shell -p curl age unzip util-linux openssh --run "bash ./scripts/restore-github-key '$currentUser' '$user_home'"; then
+      if ! nix --extra-experimental-features 'nix-command flakes' shell \
+        nixpkgs#curl nixpkgs#age nixpkgs#unzip nixpkgs#util-linux nixpkgs#openssh \
+        -c bash ./scripts/restore-github-key "$currentUser" "$user_home"; then
         error "SSH backup recovery failed."
         return 1
       fi
